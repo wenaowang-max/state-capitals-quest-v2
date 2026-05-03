@@ -1,0 +1,377 @@
+{
+  "mode": "us",
+  "country": "USA",
+  "startNode": "ME",
+  "path": [
+    "ME", "NH", "VT", "MA", "RI", "CT",
+    "NY", "NJ", "PA", "DE", "MD",
+    "VA", "WV", "KY", "TN", "NC", "SC", "GA", "FL",
+    "AL", "MS", "LA", "AR", "MO",
+    "IL", "IN", "OH", "MI", "WI", "MN",
+    "IA", "NE", "SD", "ND",
+    "MT", "ID", "WY", "CO", "KS", "OK", "TX", "NM",
+    "AZ", "UT", "NV", "CA", "OR", "WA",
+    "HI", "AK",
+    "DC"
+  ],
+  "nodes": {
+    "ME": {
+      "name": "Maine",
+      "capital": "Augusta",
+      "region": "New England",
+      "adjacent": ["NH"],
+      "isIsland": false
+    },
+    "NH": {
+      "name": "New Hampshire",
+      "capital": "Concord",
+      "region": "New England",
+      "adjacent": ["ME", "VT", "MA"],
+      "isIsland": false
+    },
+    "VT": {
+      "name": "Vermont",
+      "capital": "Montpelier",
+      "region": "New England",
+      "adjacent": ["NH", "MA", "NY"],
+      "isIsland": false
+    },
+    "MA": {
+      "name": "Massachusetts",
+      "capital": "Boston",
+      "region": "New England",
+      "adjacent": ["NH", "VT", "RI", "CT", "NY"],
+      "isIsland": false
+    },
+    "RI": {
+      "name": "Rhode Island",
+      "capital": "Providence",
+      "region": "New England",
+      "adjacent": ["MA", "CT"],
+      "isIsland": false
+    },
+    "CT": {
+      "name": "Connecticut",
+      "capital": "Hartford",
+      "region": "New England",
+      "adjacent": ["RI", "MA", "NY"],
+      "isIsland": false
+    },
+    "NY": {
+      "name": "New York",
+      "capital": "Albany",
+      "region": "Mid-Atlantic",
+      "adjacent": ["VT", "MA", "CT", "NJ", "PA"],
+      "isIsland": false
+    },
+    "NJ": {
+      "name": "New Jersey",
+      "capital": "Trenton",
+      "region": "Mid-Atlantic",
+      "adjacent": ["NY", "PA", "DE"],
+      "isIsland": false
+    },
+    "PA": {
+      "name": "Pennsylvania",
+      "capital": "Harrisburg",
+      "region": "Mid-Atlantic",
+      "adjacent": ["NY", "NJ", "DE", "MD", "WV", "OH"],
+      "isIsland": false
+    },
+    "DE": {
+      "name": "Delaware",
+      "capital": "Dover",
+      "region": "Mid-Atlantic",
+      "adjacent": ["NJ", "PA", "MD"],
+      "isIsland": false
+    },
+    "MD": {
+      "name": "Maryland",
+      "capital": "Annapolis",
+      "region": "Mid-Atlantic",
+      "adjacent": ["DE", "PA", "WV", "VA"],
+      "isIsland": false
+    },
+    "VA": {
+      "name": "Virginia",
+      "capital": "Richmond",
+      "region": "South",
+      "adjacent": ["MD", "WV", "KY", "TN", "NC"],
+      "isIsland": false
+    },
+    "WV": {
+      "name": "West Virginia",
+      "capital": "Charleston",
+      "region": "South",
+      "adjacent": ["MD", "PA", "OH", "KY", "VA"],
+      "isIsland": false
+    },
+    "KY": {
+      "name": "Kentucky",
+      "capital": "Frankfort",
+      "region": "South",
+      "adjacent": ["WV", "VA", "TN", "MO", "IL", "IN", "OH"],
+      "isIsland": false
+    },
+    "TN": {
+      "name": "Tennessee",
+      "capital": "Nashville",
+      "region": "South",
+      "adjacent": ["KY", "VA", "NC", "SC", "GA", "AL", "MS", "AR", "MO"],
+      "isIsland": false
+    },
+    "NC": {
+      "name": "North Carolina",
+      "capital": "Raleigh",
+      "region": "South",
+      "adjacent": ["VA", "TN", "SC", "GA"],
+      "isIsland": false
+    },
+    "SC": {
+      "name": "South Carolina",
+      "capital": "Columbia",
+      "region": "South",
+      "adjacent": ["NC", "TN", "GA"],
+      "isIsland": false
+    },
+    "GA": {
+      "name": "Georgia",
+      "capital": "Atlanta",
+      "region": "South",
+      "adjacent": ["NC", "SC", "TN", "AL", "FL"],
+      "isIsland": false
+    },
+    "FL": {
+      "name": "Florida",
+      "capital": "Tallahassee",
+      "region": "South",
+      "adjacent": ["GA", "AL"],
+      "isIsland": false
+    },
+    "AL": {
+      "name": "Alabama",
+      "capital": "Montgomery",
+      "region": "South",
+      "adjacent": ["TN", "GA", "FL", "MS"],
+      "isIsland": false
+    },
+    "MS": {
+      "name": "Mississippi",
+      "capital": "Jackson",
+      "region": "South",
+      "adjacent": ["TN", "AL", "LA", "AR"],
+      "isIsland": false
+    },
+    "LA": {
+      "name": "Louisiana",
+      "capital": "Baton Rouge",
+      "region": "South",
+      "adjacent": ["MS", "AR", "TX"],
+      "isIsland": false
+    },
+    "AR": {
+      "name": "Arkansas",
+      "capital": "Little Rock",
+      "region": "South",
+      "adjacent": ["MO", "TN", "MS", "LA", "TX", "OK"],
+      "isIsland": false
+    },
+    "MO": {
+      "name": "Missouri",
+      "capital": "Jefferson City",
+      "region": "South",
+      "adjacent": ["IA", "IL", "KY", "TN", "AR", "OK", "KS", "NE"],
+      "isIsland": false
+    },
+    "OH": {
+      "name": "Ohio",
+      "capital": "Columbus",
+      "region": "Midwest",
+      "adjacent": ["PA", "WV", "KY", "IN", "MI"],
+      "isIsland": false
+    },
+    "MI": {
+      "name": "Michigan",
+      "capital": "Lansing",
+      "region": "Midwest",
+      "adjacent": ["OH", "IN", "WI"],
+      "isIsland": false
+    },
+    "IN": {
+      "name": "Indiana",
+      "capital": "Indianapolis",
+      "region": "Midwest",
+      "adjacent": ["OH", "MI", "IL", "KY"],
+      "isIsland": false
+    },
+    "IL": {
+      "name": "Illinois",
+      "capital": "Springfield",
+      "region": "Midwest",
+      "adjacent": ["IN", "WI", "IA", "MO", "KY"],
+      "isIsland": false
+    },
+    "WI": {
+      "name": "Wisconsin",
+      "capital": "Madison",
+      "region": "Midwest",
+      "adjacent": ["MI", "IL", "IA", "MN"],
+      "isIsland": false
+    },
+    "MN": {
+      "name": "Minnesota",
+      "capital": "Saint Paul",
+      "region": "Plains",
+      "adjacent": ["WI", "IA", "SD", "ND"],
+      "isIsland": false
+    },
+    "IA": {
+      "name": "Iowa",
+      "capital": "Des Moines",
+      "region": "Plains",
+      "adjacent": ["MN", "WI", "IL", "MO", "NE", "SD"],
+      "isIsland": false
+    },
+    "NE": {
+      "name": "Nebraska",
+      "capital": "Lincoln",
+      "region": "Plains",
+      "adjacent": ["SD", "IA", "MO", "KS", "CO", "WY"],
+      "isIsland": false
+    },
+    "SD": {
+      "name": "South Dakota",
+      "capital": "Pierre",
+      "region": "Plains",
+      "adjacent": ["ND", "MN", "IA", "NE", "WY", "MT"],
+      "isIsland": false
+    },
+    "ND": {
+      "name": "North Dakota",
+      "capital": "Bismarck",
+      "region": "Plains",
+      "adjacent": ["MN", "SD", "MT"],
+      "isIsland": false
+    },
+    "MT": {
+      "name": "Montana",
+      "capital": "Helena",
+      "region": "Mountain West",
+      "adjacent": ["ND", "SD", "WY", "ID"],
+      "isIsland": false
+    },
+    "ID": {
+      "name": "Idaho",
+      "capital": "Boise",
+      "region": "Mountain West",
+      "adjacent": ["MT", "WY", "UT", "NV", "OR", "WA"],
+      "isIsland": false
+    },
+    "WY": {
+      "name": "Wyoming",
+      "capital": "Cheyenne",
+      "region": "Mountain West",
+      "adjacent": ["MT", "SD", "NE", "CO", "UT", "ID"],
+      "isIsland": false
+    },
+    "CO": {
+      "name": "Colorado",
+      "capital": "Denver",
+      "region": "Mountain West",
+      "adjacent": ["WY", "NE", "KS", "OK", "NM", "AZ", "UT"],
+      "isIsland": false
+    },
+    "KS": {
+      "name": "Kansas",
+      "capital": "Topeka",
+      "region": "Plains",
+      "adjacent": ["NE", "MO", "OK", "CO"],
+      "isIsland": false
+    },
+    "OK": {
+      "name": "Oklahoma",
+      "capital": "Oklahoma City",
+      "region": "Plains",
+      "adjacent": ["KS", "MO", "AR", "TX", "NM", "CO"],
+      "isIsland": false
+    },
+    "TX": {
+      "name": "Texas",
+      "capital": "Austin",
+      "region": "South",
+      "adjacent": ["OK", "AR", "LA", "NM"],
+      "isIsland": false
+    },
+    "NM": {
+      "name": "New Mexico",
+      "capital": "Santa Fe",
+      "region": "Mountain West",
+      "adjacent": ["CO", "OK", "TX", "AZ", "UT"],
+      "isIsland": false
+    },
+    "AZ": {
+      "name": "Arizona",
+      "capital": "Phoenix",
+      "region": "Mountain West",
+      "adjacent": ["NM", "CO", "UT", "NV", "CA"],
+      "isIsland": false
+    },
+    "UT": {
+      "name": "Utah",
+      "capital": "Salt Lake City",
+      "region": "Mountain West",
+      "adjacent": ["ID", "WY", "CO", "NM", "AZ", "NV"],
+      "isIsland": false
+    },
+    "NV": {
+      "name": "Nevada",
+      "capital": "Carson City",
+      "region": "Mountain West",
+      "adjacent": ["ID", "UT", "AZ", "CA", "OR"],
+      "isIsland": false
+    },
+    "CA": {
+      "name": "California",
+      "capital": "Sacramento",
+      "region": "Pacific",
+      "adjacent": ["NV", "AZ", "OR"],
+      "isIsland": false
+    },
+    "OR": {
+      "name": "Oregon",
+      "capital": "Salem",
+      "region": "Pacific",
+      "adjacent": ["CA", "NV", "ID", "WA"],
+      "isIsland": false
+    },
+    "WA": {
+      "name": "Washington",
+      "capital": "Olympia",
+      "region": "Pacific",
+      "adjacent": ["OR", "ID"],
+      "isIsland": false
+    },
+    "HI": {
+      "name": "Hawaii",
+      "capital": "Honolulu",
+      "region": "Pacific",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "AK": {
+      "name": "Alaska",
+      "capital": "Juneau",
+      "region": "Pacific",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "DC": {
+      "name": "Washington, D.C.",
+      "capital": "Washington, D.C.",
+      "region": "Capstone",
+      "adjacent": [],
+      "isCapstone": true,
+      "isIsland": false
+    }
+  }
+}
