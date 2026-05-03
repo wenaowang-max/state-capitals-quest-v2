@@ -162,19 +162,524 @@ main {
 }
 
 /* ---------------------------------------------------------------------------
-   Game UI skeleton (used by main.js in Phase 5)
+   Screen visibility: all screens hidden by default; .active reveals them
    --------------------------------------------------------------------------- */
 
 #mode-picker,
 #avatar-picker,
 #play-surface,
+#level2-stub {
+    display: none;
+}
+
+/* Quiz panel: hidden outside play surface. Inside play surface it's always rendered
+   (needed for slide-up CSS transition); translateY(100%) keeps it off-screen. */
 #quiz-panel {
     display: none;
 }
 
-#mode-picker.active,
-#avatar-picker.active,
-#play-surface.active,
-#quiz-panel.active {
+#play-surface.active #quiz-panel {
     display: block;
+}
+
+#mode-picker.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    text-align: center;
+    background: linear-gradient(160deg, #fffde7 0%, #fff9c4 100%);
+}
+
+#avatar-picker.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    text-align: center;
+    background: linear-gradient(160deg, #e8f5e9 0%, #c8e6c9 100%);
+}
+
+#play-surface.active {
+    display: block;
+    position: relative;
+}
+
+#level2-stub.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    background: linear-gradient(160deg, #fff9c4 0%, #ffe082 100%);
+    text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Mode picker
+   --------------------------------------------------------------------------- */
+
+#mode-picker h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+}
+
+.mode-tagline {
+    font-size: 1.2rem;
+    color: #4b5563;
+    margin-bottom: 32px;
+}
+
+.mode-button-group {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.mode-button {
+    background: #fff;
+    border: 2px solid #fbbf24;
+    border-radius: 16px;
+    padding: 32px 40px;
+    min-width: 220px;
+    max-width: 280px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(251, 191, 36, 0.2);
+    transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.mode-button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 28px rgba(251, 191, 36, 0.35);
+    background: #fffde7;
+}
+
+.mode-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(251, 191, 36, 0.2);
+}
+
+.mode-emoji {
+    font-size: 3rem;
+    line-height: 1;
+    margin-bottom: 12px;
+}
+
+.mode-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 6px;
+}
+
+.mode-sub {
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+/* ---------------------------------------------------------------------------
+   Avatar picker
+   --------------------------------------------------------------------------- */
+
+#avatar-picker h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 32px;
+}
+
+.avatar-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.avatar-card {
+    background: #fff;
+    border: 2px solid #34d399;
+    border-radius: 16px;
+    padding: 24px 28px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(52, 211, 153, 0.18);
+    transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1f2937;
+    min-width: 120px;
+}
+
+.avatar-card img {
+    display: block;
+    margin: 0 auto 10px;
+}
+
+.avatar-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(52, 211, 153, 0.3);
+    background: #f0fdf4;
+}
+
+.avatar-card:active {
+    transform: translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+   Play surface layout
+   --------------------------------------------------------------------------- */
+
+#play-surface {
+    position: relative;
+    min-height: 100vh;
+}
+
+/* ---------------------------------------------------------------------------
+   Difficulty bar
+   --------------------------------------------------------------------------- */
+
+/* Hidden by default; only shown while play surface is active */
+#difficulty-bar {
+    display: none;
+}
+
+#play-surface.active #difficulty-bar {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 24px;
+    padding: 8px 14px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+    z-index: 900;
+    backdrop-filter: blur(4px);
+}
+
+.difficulty-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6b7280;
+    margin-right: 2px;
+    white-space: nowrap;
+}
+
+.difficulty-button {
+    background: transparent;
+    border: 2px solid #d1d5db;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #6b7280;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+}
+
+.difficulty-button:hover {
+    border-color: #fbbf24;
+    color: #92400e;
+    background: #fffde7;
+}
+
+.difficulty-button.active {
+    background: #fbbf24;
+    border-color: #f59e0b;
+    color: #1f2937;
+}
+
+/* ---------------------------------------------------------------------------
+   Quiz panel
+   --------------------------------------------------------------------------- */
+
+#quiz-panel {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(100%);
+    width: 100%;
+    max-width: 640px;
+    background: #fff;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.15);
+    padding: 24px 24px 32px;
+    z-index: 800;
+    transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#quiz-panel.active {
+    transform: translateX(-50%) translateY(0);
+}
+
+#quiz-prompt {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 18px;
+    line-height: 1.35;
+    text-align: center;
+}
+
+#quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Multiple-choice answer buttons */
+.choice {
+    background: #f9fafb;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    min-height: 52px;
+}
+
+.choice:hover {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+    transform: translateX(3px);
+}
+
+.choice:active {
+    transform: translateX(0);
+    background: #dbeafe;
+}
+
+/* Type-in mode */
+#type-input {
+    width: 100%;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #1f2937;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    margin-bottom: 10px;
+}
+
+#type-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.submit {
+    width: 100%;
+    background: #3b82f6;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: background 120ms ease, transform 80ms ease;
+}
+
+.submit:hover {
+    background: #2563eb;
+    transform: translateY(-1px);
+}
+
+.submit:active {
+    transform: translateY(0);
+    background: #1d4ed8;
+}
+
+/* Feedback line */
+#quiz-feedback {
+    margin-top: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ef4444;
+    text-align: center;
+    min-height: 1.4em;
+}
+
+/* ---------------------------------------------------------------------------
+   Shake animation (wrong answer)
+   --------------------------------------------------------------------------- */
+
+@keyframes shake {
+    0%   { transform: translateX(0); }
+    15%  { transform: translateX(-8px); }
+    30%  { transform: translateX(7px); }
+    45%  { transform: translateX(-6px); }
+    60%  { transform: translateX(5px); }
+    75%  { transform: translateX(-4px); }
+    90%  { transform: translateX(3px); }
+    100% { transform: translateX(0); }
+}
+
+.shake {
+    animation: shake 0.45s ease;
+}
+
+/* override MC button hover-translate during shake so it doesn't conflict */
+.choice.shake:hover {
+    transform: translateX(0);
+}
+
+/* ---------------------------------------------------------------------------
+   Level 2 stub
+   --------------------------------------------------------------------------- */
+
+.level2-inner {
+    max-width: 480px;
+    padding: 40px 32px;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.15);
+    text-align: center;
+}
+
+.level2-star {
+    font-size: 5rem;
+    line-height: 1;
+    margin-bottom: 16px;
+    animation: star-bounce 1s ease infinite alternate;
+}
+
+@keyframes star-bounce {
+    from { transform: translateY(0) scale(1); }
+    to   { transform: translateY(-10px) scale(1.08); }
+}
+
+#level2-stub h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 6px;
+}
+
+#level2-stub h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #f59e0b;
+    margin-bottom: 16px;
+}
+
+#level2-stub p {
+    font-size: 1.05rem;
+    color: #4b5563;
+    margin-bottom: 28px;
+    line-height: 1.6;
+}
+
+.level2-buttons {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#play-again-btn,
+#switch-mode-btn {
+    border: none;
+    border-radius: 14px;
+    padding: 14px 28px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+#play-again-btn {
+    background: #fbbf24;
+    color: #1f2937;
+    box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
+}
+
+#play-again-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+}
+
+#switch-mode-btn {
+    background: #34d399;
+    color: #1f2937;
+    box-shadow: 0 4px 14px rgba(52, 211, 153, 0.3);
+}
+
+#switch-mode-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(52, 211, 153, 0.45);
+}
+
+#play-again-btn:active,
+#switch-mode-btn:active {
+    transform: translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+   Responsive adjustments
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+    #mode-picker h1 {
+        font-size: 1.8rem;
+    }
+
+    .mode-button {
+        min-width: 160px;
+        padding: 24px 20px;
+    }
+
+    .mode-button-group {
+        gap: 14px;
+    }
+
+    .avatar-grid {
+        gap: 12px;
+    }
+
+    .avatar-card {
+        min-width: 100px;
+        padding: 18px 16px;
+    }
+
+    #difficulty-bar {
+        top: 8px;
+        right: 8px;
+        padding: 6px 10px;
+    }
+
+    .difficulty-label {
+        display: none;
+    }
+
+    #quiz-panel {
+        padding: 18px 16px 28px;
+    }
+
+    #quiz-prompt {
+        font-size: 1.2rem;
+    }
+
+    .choice {
+        font-size: 1rem;
+        padding: 12px 16px;
+    }
 }

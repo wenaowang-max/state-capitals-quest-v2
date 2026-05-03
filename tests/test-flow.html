@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flow Smoke Tests</title>
+  <style>
+    body { font-family: monospace; padding: 1.5rem; background: #1a1a2e; color: #eee; }
+    h1 { color: #a8d8ea; margin-bottom: 1rem; font-size: 1.1rem; }
+    .pass { color: #55efc4; }
+    .fail { color: #ff7675; }
+    .warn { color: #fdcb6e; }
+    .result { margin: 0.25rem 0; }
+    #summary { margin-top: 1rem; font-size: 1rem; font-weight: bold; }
+    hr { border-color: #333; margin: 1rem 0; }
+  </style>
+</head>
+<body>
+  <h1>State Capitals Quest v2 - Flow Smoke Tests</h1>
+  <div id="output"></div>
+  <div id="summary"></div>
+
+  <script type="module">
+    import { WalkEngine } from '../js/walk-engine.js';
+    import { generateQuestion, checkAnswer, normalizeAnswer } from '../js/quiz.js';
+    import { readSave, writeSave, clearSave, SAVE_KEY } from '../js/save.js';
+
+    const out = document.getElementById('output');
+    const summary = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+
+    function log(html) {
+      out.insertAdjacentHTML('beforeend', `<div class="result">${html}</div>`);
+    }
+
+    function runTest(name, fn) {
+      try {
+        fn();
+        log(`<span class="pass">PASS</span>: ${name}`);
+        passed++;
+      } catch (err) {
+        log(`<span class="fail">FAIL</span>: ${name} &mdash; ${err.message}`);
+        failed++;
+      }
+    }
+
+    async function runAsync(name, fn) {
+      try {
+        await fn();
+        log(`<span class="pass">PASS</span>: ${name}`);
+        passed++;
+      } catch (err) {
+        log(`<span class="fail">FAIL</span>: ${name} &mdash; ${err.message}`);
+        failed++;
+      }
+    }
+
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || 'assertion failed');
+    }
+
+    function eq(a, b, msg) {
+      if (a !== b) throw new Error(`${msg || 'eq'}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+    }
+
+    // Load datasets.
+    const [usData, worldData] = await Promise.all([
+      fetch('../data/us.json').then(r => r.json()),
+      fetch('../data/world.json').then(r => r.json()),
+    ]);
+
+    log('<hr>');
+    log('<span style="color:#74b9ff">-- WalkEngine integration --</span>');
+
+    // 1. US mode fresh start.
+    runTest('US engine starts at ME', () => {
+      const e = new WalkEngine(usData);
+      eq(e.getCurrentNode(), 'ME', 'getCurrentNode');
+      eq(e.getNodeState('ME'), 'unlocked', 'ME state');
+    });
+
+    // 2. Save/restore preserves completed nodes and currentNode.
+    runTest('US save/restore round-trip after 3 steps', () => {
+      const e1 = new WalkEngine(usData);
+      for (let i = 0; i < 3; i++) e1.completeCurrentNode();
+      const snap = e1.toSaveObj();
+
+      const e2 = new WalkEngine(usData);
+      e2.loadFromSave(snap);
+      eq(e2.getCurrentNode(), e1.getCurrentNode(), 'currentNode');
+      eq(e2.getCompletedNodes().length, 3, 'completedNodes.length');
+    });
+
+    // 3. allDone fires on last node.
+    runTest('US path exhaustion triggers allDone', () => {
+      const e = new WalkEngine(usData);
+      let last;
+      for (let i = 0; i < usData.path.length; i++) last = e.completeCurrentNode();
+      assert(last.allDone, 'allDone not true');
+      assert(last.starEarned === 'USA', 'final star should be USA');
+    });
+
+    // 4. World plane hop on first step (ISL -> GBR).
+    runTest('World first step is a plane hop', () => {
+      const e = new WalkEngine(worldData);
+      const r = e.completeCurrentNode();
+      assert(r.isPlaneHop, 'expected plane hop');
+    });
+
+    // 5. Region change detection.
+    runTest('US region change: CT(New England) -> NY(Mid-Atlantic)', () => {
+      const e = new WalkEngine(usData);
+      // ME NH VT MA RI CT = 6 nodes (indices 0-5), complete all, 6th result goes to NY.
+      for (let i = 0; i < 5; i++) e.completeCurrentNode();
+      const r = e.completeCurrentNode(); // CT -> NY
+      assert(r.regionChanged, 'regionChanged should be true');
+      eq(r.newRegion, 'Mid-Atlantic', 'newRegion');
+    });
+
+    log('<hr>');
+    log('<span style="color:#74b9ff">-- Quiz module --</span>');
+
+    // 6. Easy generates mc question with 4 choices.
+    runTest('Easy generates mc with 4 choices', () => {
+      const node = usData.nodes['ME'];
+      const q = generateQuestion(node, 'easy', usData);
+      eq(q.type, 'mc', 'type');
+      assert(Array.isArray(q.choices), 'choices is array');
+      eq(q.choices.length, 4, 'choices.length');
+      assert(q.choices.includes(node.capital), 'correct answer in choices');
+    });
+
+    // 7. Medium generates shape-mc with shapeNodeId.
+    runTest('Medium generates shape-mc with shapeNodeId', () => {
+      const node = usData.nodes['ME'];
+      const q = generateQuestion(node, 'medium', usData);
+      eq(q.type, 'shape-mc', 'type');
+      assert(q.shapeNodeId !== undefined, 'shapeNodeId present');
+      assert(Array.isArray(q.choices) && q.choices.length === 4, '4 choices');
+    });
+
+    // 8. Hard generates type question.
+    runTest('Hard generates type question', () => {
+      const node = usData.nodes['ME'];
+      const q = generateQuestion(node, 'hard', usData);
+      eq(q.type, 'type', 'type');
+      assert(!q.choices, 'no choices for hard');
+    });
+
+    // 9. checkAnswer exact match.
+    runTest('checkAnswer: exact match passes (easy)', () => {
+      assert(checkAnswer('Augusta', 'Augusta', 'easy'), 'exact');
+      assert(checkAnswer('  augusta  ', 'Augusta', 'easy'), 'trimmed/lowercased');
+    });
+
+    // 10. checkAnswer hard allows 1 typo.
+    runTest('checkAnswer: 1-char typo passes (hard)', () => {
+      assert(checkAnswer('Augustaa', 'Augusta', 'hard'), '1 char extra');
+      assert(!checkAnswer('Augustab', 'Augusta', 'easy'), 'easy rejects typo');
+    });
+
+    // 11. checkAnswer wrong answer fails.
+    runTest('checkAnswer: wrong answer fails', () => {
+      assert(!checkAnswer('Boston', 'Augusta', 'easy'), 'wrong answer');
+      assert(!checkAnswer('Boston', 'Augusta', 'medium'), 'wrong medium');
+    });
+
+    log('<hr>');
+    log('<span style="color:#74b9ff">-- Save module --</span>');
+
+    // 12. Write/read/clear cycle.
+    runTest('writeSave / readSave / clearSave cycle', () => {
+      clearSave();
+      assert(readSave() === null, 'null after clear');
+      writeSave({ mode: 'us', character: 'boy', difficulty: 'easy' });
+      const s = readSave();
+      assert(s !== null, 'not null after write');
+      eq(s.mode, 'us', 'mode');
+      eq(s.character, 'boy', 'character');
+      clearSave();
+      assert(readSave() === null, 'null after second clear');
+    });
+
+    // 13. writeSave with engine state persists completed nodes.
+    runTest('Engine state persists and restores via save', () => {
+      clearSave();
+      const e = new WalkEngine(usData);
+      for (let i = 0; i < 7; i++) e.completeCurrentNode();
+      const snap = e.toSaveObj();
+      writeSave({ mode: 'us', character: 'girl', difficulty: 'medium', ...snap });
+
+      const raw = readSave();
+      assert(raw !== null, 'save not null');
+      eq(raw.currentNode, snap.currentNode, 'currentNode persisted');
+      eq(raw.completedNodes.length, 7, 'completedNodes.length persisted');
+
+      const e2 = new WalkEngine(usData);
+      e2.loadFromSave(raw);
+      eq(e2.getCurrentNode(), snap.currentNode, 'restored currentNode matches');
+
+      clearSave();
+    });
+
+    log('<hr>');
+    log('<span style="color:#74b9ff">-- World mode question generation --</span>');
+
+    // 14. World easy question has 4 choices.
+    runTest('World easy question for first node has 4 choices', () => {
+      const firstId = worldData.path[0];
+      const node = worldData.nodes[firstId];
+      const q = generateQuestion(node, 'easy', worldData);
+      eq(q.type, 'mc', 'type');
+      eq(q.choices.length, 4, 'choices.length');
+    });
+
+    // 15. World medium sets iso3-based shapeNodeId.
+    runTest('World medium question: shapeNodeId is node key or iso3', () => {
+      const firstId = worldData.path[0];
+      const node = worldData.nodes[firstId];
+      const q = generateQuestion(node, 'medium', worldData);
+      eq(q.type, 'shape-mc', 'type');
+      assert(typeof q.shapeNodeId === 'string' && q.shapeNodeId.length > 0, 'shapeNodeId is a non-empty string');
+    });
+
+    // Summary.
+    const total = passed + failed;
+    summary.innerHTML = failed === 0
+      ? `<span class="pass">All ${total} tests passed.</span>`
+      : `<span class="fail">${failed} of ${total} tests FAILED.</span>`;
+  </script>
+</body>
+</html>

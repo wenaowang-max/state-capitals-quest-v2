@@ -8,29 +8,91 @@
 </head>
 <body>
     <main>
-        <!-- Mode picker screen (Phase 5 activates via .active) -->
-        <div id="mode-picker">
-            <!-- Populated by main.js -->
-        </div>
 
-        <!-- Avatar picker screen (Phase 5 activates via .active) -->
-        <div id="avatar-picker">
-            <!-- Populated by main.js -->
-        </div>
+        <!-- ================================================================
+             MODE PICKER SCREEN
+             ================================================================ -->
+        <section id="mode-picker">
+            <h1>State Capitals Quest</h1>
+            <p class="mode-tagline">Pick your adventure:</p>
+            <div class="mode-button-group">
+                <button class="mode-button" data-mode="us">
+                    <div class="mode-emoji">&#127482;&#127480;</div>
+                    <div class="mode-title">Explore the United States</div>
+                    <div class="mode-sub">50 states, 1 capital each</div>
+                </button>
+                <button class="mode-button" data-mode="world">
+                    <div class="mode-emoji">&#127757;</div>
+                    <div class="mode-title">Travel the World</div>
+                    <div class="mode-sub">198 countries</div>
+                </button>
+            </div>
+        </section>
 
-        <!-- Play surface: map + quiz panel side by side -->
-        <div id="play-surface">
-            <!-- SVG map is fetched and inlined here by main.js/Renderer -->
+        <!-- ================================================================
+             AVATAR PICKER SCREEN
+             ================================================================ -->
+        <section id="avatar-picker">
+            <h2>Pick your character</h2>
+            <div class="avatar-grid">
+                <button class="avatar-card" data-avatar="boy">
+                    <img src="assets/characters/boy.svg" alt="Boy" width="80" height="80">
+                    <div>Boy</div>
+                </button>
+                <button class="avatar-card" data-avatar="girl">
+                    <img src="assets/characters/girl.svg" alt="Girl" width="80" height="80">
+                    <div>Girl</div>
+                </button>
+                <button class="avatar-card" data-avatar="dog">
+                    <img src="assets/characters/dog.svg" alt="Dog" width="80" height="80">
+                    <div>Dog</div>
+                </button>
+                <button class="avatar-card" data-avatar="robot">
+                    <img src="assets/characters/robot.svg" alt="Robot" width="80" height="80">
+                    <div>Robot</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             PLAY SURFACE: map + difficulty bar + quiz panel
+             ================================================================ -->
+        <section id="play-surface">
             <div id="map-container">
-                <!-- The SVG element is inserted here dynamically.
-                     An <image> element for the character is injected into the SVG by the Renderer. -->
+                <!-- SVG map is fetched and inlined here by main.js.
+                     Renderer injects the character <image> and dot layers. -->
             </div>
 
-            <!-- Quiz panel (Phase 5) -->
-            <div id="quiz-panel">
-                <!-- Populated by main.js -->
+            <div id="difficulty-bar">
+                <span class="difficulty-label">Difficulty:</span>
+                <button class="difficulty-button active" data-difficulty="easy">Easy</button>
+                <button class="difficulty-button" data-difficulty="medium">Medium</button>
+                <button class="difficulty-button" data-difficulty="hard">Hard</button>
             </div>
-        </div>
+
+            <div id="quiz-panel">
+                <div id="quiz-prompt"></div>
+                <div id="quiz-options"></div>
+                <div id="quiz-feedback"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             LEVEL 2 STUB (shown when game is fully complete)
+             ================================================================ -->
+        <section id="level2-stub">
+            <div class="level2-inner">
+                <div class="level2-star">&#127775;</div>
+                <h1>Level 2: Cities</h1>
+                <h2>Coming Soon!</h2>
+                <p>You finished every <span id="level2-mode-noun">state capital</span>. Amazing work!</p>
+                <div class="level2-buttons">
+                    <button id="play-again-btn">Play Again</button>
+                    <button id="switch-mode-btn">Switch Mode</button>
+                </div>
+            </div>
+        </section>
+
     </main>
     <script type="module" src="js/main.js"></script>
 </body>
