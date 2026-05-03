@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WalkEngine Browser Tests</title>
+  <style>
+    body { font-family: monospace; padding: 1.5rem; background: #1a1a2e; color: #eee; }
+    h1 { color: #a8d8ea; margin-bottom: 1rem; font-size: 1.1rem; }
+    .pass { color: #55efc4; }
+    .fail { color: #ff7675; }
+    .result { margin: 0.25rem 0; }
+    #summary { margin-top: 1rem; font-size: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>WalkEngine Browser Tests</h1>
+  <div id="output"></div>
+  <div id="summary"></div>
+
+  <script type="module">
+    import { WalkEngine } from '../js/walk-engine.js';
+
+    const out = document.getElementById('output');
+    const summary = document.getElementById('summary');
+
+    let passed = 0;
+    let failed = 0;
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message || 'Assertion failed');
+    }
+
+    function assertEquals(a, b, message) {
+      if (a !== b) throw new Error(`${message || 'assertEquals'}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+    }
+
+    function runTest(name, fn) {
+      try {
+        fn();
+        out.insertAdjacentHTML('beforeend', `<div class="result pass">PASS: ${name}</div>`);
+        passed++;
+      } catch (err) {
+        out.insertAdjacentHTML('beforeend', `<div class="result fail">FAIL: ${name} — ${err.message}</div>`);
+        failed++;
+      }
+    }
+
+    // Load datasets.
+    const [usData, worldData] = await Promise.all([
+      fetch('../data/us.json').then(r => r.json()),
+      fetch('../data/world.json').then(r => r.json()),
+    ]);
+
+    function freshUs() { return new WalkEngine(usData); }
+    function freshWorld() { return new WalkEngine(worldData); }
+
+    // --- Test 1: starts at startNode ---
+    runTest('New US engine starts at startNode (ME)', () => {
+      const eng = freshUs();
+      assertEquals(eng.getCurrentNode(), 'ME', 'getCurrentNode');
+      assertEquals(eng.getNodeState('ME'), 'unlocked', 'ME state');
+      assertEquals(eng.getNodeState('NH'), 'locked', 'NH state');
+    });
+
+    // --- Test 2: completeCurrentNode advances correctly ---
+    runTest('completeCurrentNode: ME->NH', () => {
+      const eng = freshUs();
+      const r = eng.completeCurrentNode();
+      assertEquals(r.prevNode, 'ME', 'prevNode');
+      assertEquals(r.nextNode, 'NH', 'nextNode');
+      assertEquals(eng.getNodeState('ME'), 'completed', 'ME completed');
+      assertEquals(eng.getNodeState('NH'), 'unlocked', 'NH unlocked');
+      assertEquals(r.regionChanged, false, 'no region change');
+      assertEquals(r.isPlaneHop, false, 'no plane hop');
+    });
+
+    // --- Test 3: regionChanged true for CT->NY ---
+    runTest('regionChanged: CT (New England) -> NY (Mid-Atlantic)', () => {
+      const eng = freshUs();
+      for (let i = 0; i < 5; i++) eng.completeCurrentNode(); // ME NH VT MA RI -> CT
+      const r = eng.completeCurrentNode(); // CT -> NY
+      assertEquals(r.regionChanged, true, 'regionChanged');
+      assertEquals(r.newRegion, 'Mid-Atlantic', 'newRegion');
+    });
+
+    // --- Test 4: isPlaneHop for AK->DC ---
+    runTest('isPlaneHop: AK->DC is a plane hop', () => {
+      const eng = freshUs();
+      const akIdx = usData.path.indexOf('AK');
+      for (let i = 0; i < akIdx; i++) eng.completeCurrentNode();
+      assertEquals(eng.getCurrentNode(), 'AK', 'current is AK');
+      const r = eng.completeCurrentNode();
+      assertEquals(r.isPlaneHop, true, 'AK->DC plane hop');
+    });
+
+    // --- Test 5: isPlaneHop for world fly transition ---
+    runTest('isPlaneHop: ISL->GBR is fly', () => {
+      const eng = freshWorld();
+      const r = eng.completeCurrentNode();
+      assertEquals(r.isPlaneHop, true, 'ISL->GBR fly');
+    });
+
+    // --- Test 6: allDone and starsEarned for US ---
+    runTest('Full US walk: allDone + starsEarned = [USA]', () => {
+      const eng = freshUs();
+      let last;
+      for (let i = 0; i < usData.path.length; i++) last = eng.completeCurrentNode();
+      assertEquals(last.allDone, true, 'allDone');
+      const stars = eng.getStarsEarned();
+      assert(stars.length === 1 && stars[0] === 'USA', 'starsEarned = [USA]');
+    });
+
+    // --- Test 7: save/load round-trip ---
+    runTest('toSaveObj/loadFromSave round-trip (5 steps)', () => {
+      const eng1 = freshUs();
+      for (let i = 0; i < 5; i++) eng1.completeCurrentNode();
+      const save = eng1.toSaveObj();
+      const eng2 = freshUs();
+      eng2.loadFromSave(save);
+      assertEquals(eng2.getCurrentNode(), eng1.getCurrentNode(), 'currentNode matches');
+      const c1 = new Set(eng1.getCompletedNodes());
+      const c2 = new Set(eng2.getCompletedNodes());
+      assertEquals(c1.size, c2.size, 'completedNodes size');
+      for (const id of c1) assert(c2.has(id), `${id} should be in restored completed`);
+    });
+
+    // --- Test 8: world path star count ---
+    runTest('Full world walk: starsEarned.length === 198', () => {
+      const eng = freshWorld();
+      let last;
+      for (let i = 0; i < worldData.path.length; i++) last = eng.completeCurrentNode();
+      assertEquals(last.allDone, true, 'allDone');
+      assertEquals(eng.getStarsEarned().length, worldData.path.length, 'star count');
+    });
+
+    // Final summary.
+    const total = passed + failed;
+    summary.innerHTML = failed === 0
+      ? `<span class="pass">All ${total} tests passed.</span>`
+      : `<span class="fail">${failed} of ${total} tests FAILED.</span>`;
+  </script>
+</body>
+</html>
