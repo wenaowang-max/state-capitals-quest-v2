@@ -390,9 +390,12 @@ function flashButton(el, cls, ms) {
 
 /**
  * Handle an answer submission.
- * New behavior:
- *   - Correct: flash green, close panel, mark right, animate, repaint.
- *   - Wrong:   flash red, close panel, mark wrong (node stays red), advance, animate.
+ * Correct: flash green, close panel, toast, zoom-out, fly/walk, zoom-in, repaint, next quiz.
+ * Wrong:   flash red, close panel, toast, walk/fly, repaint, next quiz.
+ *
+ * World mode reordering: zoom-out -> fly -> zoom-in so the plane is visible traversing the globe.
+ * Per-country/state toast replaces the heavy star overlay for individual answers.
+ * Big star overlay is reserved for US-complete and world continent-complete milestones.
  *
  * @param {string} answer - player's answer
  * @param {Element} sourceEl - button that was clicked
@@ -414,10 +417,25 @@ async function handleAnswer(answer, sourceEl) {
     const prevId = targetNodeId;
     const result = engine.markRightAndAdvance(prevId);
 
+    if (!result) {
+      console.warn('main.js handleAnswer: markRightAndAdvance returned null/undefined for', prevId);
+      return;
+    }
+
     persistSave();
 
     // Repaint dots (prevId turns green).
     renderer.paintNodeStates();
+
+    // Lightweight per-answer toast (non-blocking).
+    const prevNodeData = engine.getNodeData(prevId);
+    if (prevNodeData) {
+      const toastText = `✓ ${prevNodeData.capital} is the capital of ${prevNodeData.name}!`;
+      // Fire the toast but do NOT await: let it run while the camera moves.
+      renderer.showToast(toastText, 'right');
+    } else {
+      console.warn('main.js handleAnswer: no nodeData for', prevId);
+    }
 
     // Region banner.
     if (result.regionChanged && result.newRegion) {
@@ -441,31 +459,53 @@ async function handleAnswer(answer, sourceEl) {
     // Free mode: no auto-navigate; character stays where it is.
 
     if (animTo && animTo !== prevId) {
-      const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, animTo);
-      if (shouldFly) {
-        await renderer.flyCharacterTo(prevId, animTo);
+      if (currentMode === 'world' && currentAdventure === 'sequential') {
+        // World mode: zoom-out first so the plane traversal is visible on the globe.
+        await renderer.zoomOutToGlobe();
+
+        const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, animTo);
+        if (shouldFly) {
+          await renderer.flyCharacterTo(prevId, animTo);
+        } else {
+          await renderer.walkCharacterTo(prevId, animTo);
+        }
+
+        // Verify animTo is valid before zooming in.
+        if (!engine.getNodeData(animTo)) {
+          console.warn('main.js handleAnswer: animTo node data missing for', animTo, '- skipping zoomToCountry');
+        } else {
+          await renderer.zoomToCountry(animTo);
+        }
       } else {
-        await renderer.walkCharacterTo(prevId, animTo);
+        // US mode: walk/fly, then repaint.
+        const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, animTo);
+        if (shouldFly) {
+          await renderer.flyCharacterTo(prevId, animTo);
+        } else {
+          await renderer.walkCharacterTo(prevId, animTo);
+        }
       }
       renderer.paintNodeStates();
-    }
-
-    // World mode zoom transition (sequential).
-    if (currentMode === 'world' && currentAdventure === 'sequential' && result.nextNode) {
-      await renderer.zoomOutToGlobe();
-      await renderer.zoomToCountry(result.nextNode);
-    }
-
-    // Star celebration.
-    if (result.starEarned) {
-      let countryName;
-      if (result.starEarned === 'USA') {
-        countryName = 'the United States';
-      } else {
-        const node = dataset.nodes[result.starEarned];
-        countryName = node ? node.name : result.starEarned;
+    } else if (currentMode === 'world' && currentAdventure === 'sequential' && !animTo && !result.allDone) {
+      // Edge case: revisit in world mode with no movement needed; still reset zoom to current node.
+      const frontier = engine.getFrontierNode();
+      if (frontier && engine.getNodeData(frontier)) {
+        await renderer.zoomOutToGlobe();
+        await renderer.zoomToCountry(frontier);
       }
-      await renderer.showStarEarned(countryName);
+    }
+
+    // Big star celebration: only for major milestones.
+    if (currentMode === 'us' && result.allDone) {
+      // US: all 52 states green.
+      await renderer.showStarEarned('the United States');
+    } else if (currentMode === 'world' && result.starEarned) {
+      // World: check if a whole continent was just completed.
+      const continentResult = engine.getContinentCompletionForCountry(prevId);
+      if (continentResult && continentResult.isContinentComplete && continentResult.continent) {
+        await renderer.showStarEarned(`all of ${continentResult.continent}`);
+      }
+      // (Per-country star: already handled by the lightweight toast above; no big overlay needed.)
     }
 
     // All done.
@@ -477,7 +517,9 @@ async function handleAnswer(answer, sourceEl) {
     // Next quiz (only in sequential mode; free mode player clicks the next dot).
     if (currentAdventure === 'sequential') {
       const nextFrontier = engine.getFrontierNode();
-      if (nextFrontier) {
+      if (!nextFrontier) {
+        console.warn('main.js handleAnswer: getFrontierNode returned null/undefined after advance');
+      } else {
         presentQuiz(nextFrontier);
       }
     }
@@ -495,25 +537,62 @@ async function handleAnswer(answer, sourceEl) {
     const prevId = targetNodeId;
     const result = engine.markWrongAndAdvance(prevId);
 
+    if (!result) {
+      console.warn('main.js handleAnswer: markWrongAndAdvance returned null/undefined for', prevId);
+      return;
+    }
+
     persistSave();
 
     // Repaint dots (prevId turns red).
     renderer.paintNodeStates();
 
+    // Wrong-answer toast: teaches the correct answer briefly.
+    const prevNodeData = engine.getNodeData(prevId);
+    if (prevNodeData) {
+      const toastText = `${prevNodeData.name}'s capital is ${prevNodeData.capital}. Try again later!`;
+      // Fire the toast but do NOT await: let the next transition run concurrently.
+      renderer.showToast(toastText, 'wrong');
+    } else {
+      console.warn('main.js handleAnswer: no nodeData for wrong answer node', prevId);
+    }
+
     // Animate character to next node (sequential) or stay (free).
     if (currentAdventure === 'sequential' && result.nextNode && result.nextNode !== prevId) {
-      const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, result.nextNode);
-      if (shouldFly) {
-        await renderer.flyCharacterTo(prevId, result.nextNode);
+      if (currentMode === 'world') {
+        // World mode: zoom-out, fly/walk, zoom-in.
+        await renderer.zoomOutToGlobe();
+
+        const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, result.nextNode);
+        if (shouldFly) {
+          await renderer.flyCharacterTo(prevId, result.nextNode);
+        } else {
+          await renderer.walkCharacterTo(prevId, result.nextNode);
+        }
+
+        if (engine.getNodeData(result.nextNode)) {
+          await renderer.zoomToCountry(result.nextNode);
+        } else {
+          console.warn('main.js handleAnswer (wrong): nextNode data missing for', result.nextNode);
+        }
       } else {
-        await renderer.walkCharacterTo(prevId, result.nextNode);
+        const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, result.nextNode);
+        if (shouldFly) {
+          await renderer.flyCharacterTo(prevId, result.nextNode);
+        } else {
+          await renderer.walkCharacterTo(prevId, result.nextNode);
+        }
       }
       renderer.paintNodeStates();
     }
 
     // Sequential: present the next quiz automatically.
-    if (currentAdventure === 'sequential' && result.nextNode && !result.allDone) {
-      presentQuiz(result.nextNode);
+    if (currentAdventure === 'sequential') {
+      if (!result.nextNode) {
+        console.warn('main.js handleAnswer (wrong): nextNode is null, cannot present next quiz');
+      } else if (!result.allDone) {
+        presentQuiz(result.nextNode);
+      }
     }
     // Free mode: no auto-quiz; player clicks the next dot.
   }

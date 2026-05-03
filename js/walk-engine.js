@@ -441,6 +441,47 @@ export class WalkEngine {
   }
 
   // ---------------------------------------------------------------------------
+  // Continent completion helper (world mode)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * After passing iso3, check whether its continent is now fully completed.
+   * A continent is complete when every node on the path with that continent
+   * value is in the passedSet.
+   *
+   * Safe to call in US mode; will return { continent: null, isContinentComplete: false }.
+   *
+   * @param {string} iso3 - The node id that was just passed.
+   * @returns {{ continent: string|null, isContinentComplete: boolean }}
+   */
+  getContinentCompletionForCountry(iso3) {
+    if (this._mode !== 'world') {
+      return { continent: null, isContinentComplete: false };
+    }
+
+    const node = this._nodes[iso3];
+    if (!node || !node.continent) {
+      return { continent: null, isContinentComplete: false };
+    }
+
+    const continent = node.continent;
+
+    // Collect all path nodes that belong to this continent.
+    const continentNodes = this._path.filter(id => {
+      const n = this._nodes[id];
+      return n && n.continent === continent;
+    });
+
+    if (continentNodes.length === 0) {
+      return { continent, isContinentComplete: false };
+    }
+
+    // All of them must be in passedSet.
+    const isContinentComplete = continentNodes.every(id => this._passedSet.has(id));
+    return { continent, isContinentComplete };
+  }
+
+  // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
 

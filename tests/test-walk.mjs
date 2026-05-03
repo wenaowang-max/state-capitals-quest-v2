@@ -497,3 +497,67 @@ test('sequential: getFrontierNode returns lowest unpassed node', () => {
   // Frontier (lowest unpassed) should be NH (failed = unpassed).
   assert.equal(eng.getFrontierNode(), 'NH');
 });
+
+// ---------------------------------------------------------------------------
+// getContinentCompletionForCountry tests (world mode)
+// ---------------------------------------------------------------------------
+
+test('continent: returns continent name and false when not yet complete', () => {
+  const eng = freshWorld();
+  // Pass ISL only - Europe is not complete yet.
+  const result = eng.markRightAndAdvance('ISL');
+  const cc = eng.getContinentCompletionForCountry('ISL');
+  assert.equal(cc.continent, 'Europe');
+  assert.equal(cc.isContinentComplete, false);
+});
+
+test('continent: isContinentComplete true when all continent nodes are passed', () => {
+  const eng = freshWorld();
+  // Find all European countries in the path.
+  const europeanNodes = worldData.path.filter(id => {
+    const n = worldData.nodes[id];
+    return n && n.continent === 'Europe';
+  });
+  assert.ok(europeanNodes.length > 0, 'should have European nodes');
+
+  // Pass all European nodes.
+  for (const id of europeanNodes) {
+    eng.markRightAndAdvance(id);
+  }
+
+  // Check the last European node triggers continent completion.
+  const lastEu = europeanNodes[europeanNodes.length - 1];
+  const cc = eng.getContinentCompletionForCountry(lastEu);
+  assert.equal(cc.continent, 'Europe');
+  assert.equal(cc.isContinentComplete, true);
+});
+
+test('continent: isContinentComplete false if one continent node still not passed', () => {
+  const eng = freshWorld();
+  const europeanNodes = worldData.path.filter(id => {
+    const n = worldData.nodes[id];
+    return n && n.continent === 'Europe';
+  });
+  // Pass all European nodes except the last one.
+  for (let i = 0; i < europeanNodes.length - 1; i++) {
+    eng.markRightAndAdvance(europeanNodes[i]);
+  }
+  const secondToLast = europeanNodes[europeanNodes.length - 2];
+  const cc = eng.getContinentCompletionForCountry(secondToLast);
+  assert.equal(cc.isContinentComplete, false);
+});
+
+test('continent: returns false in US mode (not world)', () => {
+  const eng = freshUs();
+  eng.markRightAndAdvance('ME');
+  const cc = eng.getContinentCompletionForCountry('ME');
+  assert.equal(cc.continent, null);
+  assert.equal(cc.isContinentComplete, false);
+});
+
+test('continent: returns false for unknown node id', () => {
+  const eng = freshWorld();
+  const cc = eng.getContinentCompletionForCountry('XXXX');
+  assert.equal(cc.continent, null);
+  assert.equal(cc.isContinentComplete, false);
+});

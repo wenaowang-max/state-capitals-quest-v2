@@ -27,9 +27,10 @@ const COLOR_FAILED      = '#ef4444'; // red: answered incorrectly
 const US_INLINE_THRESHOLD    = 60;   // bbox.width >= this -> label inside state
 const WORLD_INLINE_THRESHOLD = 30;   // min(bbox.w, bbox.h) >= this -> label inside
 
-// Leader-line column offsets (appended right of the map).
-const US_LEADER_COL_X        = 965;  // right of US viewBox (~960 wide)
-const WORLD_LEADER_COL_X     = 1020; // right of world viewBox (~1008 wide)
+// Leader-line column offsets (appended right of the extended map viewBox).
+// The viewBox is widened at runtime to accommodate these columns.
+const US_LEADER_COL_X        = 1000; // inside extended US viewBox (0 0 1200 600)
+const WORLD_LEADER_COL_X     = 1050; // inside extended world viewBox (+250px right)
 
 const WALK_DURATION_MS = 600;
 const FLY_DURATION_MS  = 1200;
@@ -37,6 +38,9 @@ const BANNER_HOLD_MS   = 1500;
 const BANNER_SLIDE_MS  = 400;
 const STAR_HOLD_MS     = 2500;
 const ZOOM_DURATION_MS = 800;
+const TOAST_RIGHT_MS   = 800;
+const TOAST_WRONG_MS   = 1500;
+const TOAST_SLIDE_MS   = 250;
 
 // Inline plane SVG path (small silhouette).
 const PLANE_PATH_D = 'M0,-8 L5,4 L1,2 L0,8 L-1,2 L-5,4 Z';
@@ -102,8 +106,16 @@ export class Renderer {
     this._mode = dataset.mode === 'us' ? 'us' : 'world';
     this._onNodeClick = onNodeClick || null;
 
-    // Pre-compute the original viewBox for zoom-out.
-    this._originalViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
+    // Pre-compute the original viewBox, then extend right to make room for the
+    // leader-line label column (which sits outside the map's native width).
+    const rawViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
+    const rightPadding = this._mode === 'us' ? 240 : 250;
+    this._originalViewBox = {
+      ...rawViewBox,
+      width: rawViewBox.width + rightPadding,
+    };
+    // Apply immediately so labels are never clipped.
+    svgElement.setAttribute('viewBox', formatViewBox(this._originalViewBox));
 
     // Dot radius depends on mode.
     this._dotRadius = this._mode === 'us' ? DOT_RADIUS_US : DOT_RADIUS_WORLD;
@@ -353,28 +365,37 @@ export class Renderer {
   }
 
   /**
-   * Render a column of leader-line labels for small states.
+   * Render a column of leader-line labels for small states/countries.
+   * Wraps into a second column if the items exceed the viewBox height.
    * @param {Array<{nodeId, cx, cy, nodeData}>} items
    */
   _renderLeaderColumn(items) {
     const colX = this._mode === 'us' ? US_LEADER_COL_X : WORLD_LEADER_COL_X;
-    const rowH = 22; // px per entry in viewBox units
-    const startY = 30;
+    const rowH  = 18;  // px per entry in viewBox units
+    const startY = 24;
+    const maxH   = this._originalViewBox.height - startY - 10;
+    const maxRows = Math.max(1, Math.floor(maxH / rowH));
+    // Second column is offset to the right of the first.
+    const col2X  = colX + 120;
 
     items.forEach((item, i) => {
-      const labelY = startY + i * rowH;
-      const midY = (item.cy + labelY) / 2;
+      const col = Math.floor(i / maxRows);
+      const row = i % maxRows;
+      const xBase = col === 0 ? colX : col2X;
+      const labelY = startY + row * rowH;
 
-      // Leader line: from centroid to label.
-      const line = svgEl('path', {
-        class: 'leader-line',
-        d: `M${item.cx},${item.cy} C${colX - 20},${item.cy} ${colX - 20},${labelY} ${colX},${labelY}`,
-      });
-      this._textLayer.appendChild(line);
+      // Leader line only for first column (second column lines get messy).
+      if (col === 0) {
+        const line = svgEl('path', {
+          class: 'leader-line',
+          d: `M${item.cx},${item.cy} C${xBase - 20},${item.cy} ${xBase - 20},${labelY} ${xBase},${labelY}`,
+        });
+        this._textLayer.appendChild(line);
+      }
 
       // Label text: "State - Capital".
       const label = svgEl('text', {
-        x: String(colX + 3),
+        x: String(xBase + 3),
         y: String(labelY + 3),
         class: 'state-name',
         'text-anchor': 'start',
@@ -628,6 +649,42 @@ export class Renderer {
           resolve();
         }, BANNER_SLIDE_MS);
       }, BANNER_HOLD_MS + BANNER_SLIDE_MS);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // showToast
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Shows a lightweight top-center toast notification, then fades out.
+   * Non-blocking visually: low z-index so the quiz panel can appear underneath.
+   * @param {string} text - Message to display.
+   * @param {'right'|'wrong'} type - Controls color tint.
+   * @returns {Promise<void>} - Resolves when the toast is fully removed.
+   */
+  showToast(text, type) {
+    const holdMs = type === 'wrong' ? TOAST_WRONG_MS : TOAST_RIGHT_MS;
+    return new Promise((resolve) => {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type === 'wrong' ? 'wrong' : 'right'}`;
+      toast.textContent = text;
+      document.body.appendChild(toast);
+
+      // Trigger slide-in on next frame.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          toast.classList.add('show');
+        });
+      });
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+          resolve();
+        }, TOAST_SLIDE_MS);
+      }, holdMs + TOAST_SLIDE_MS);
     });
   }
 
