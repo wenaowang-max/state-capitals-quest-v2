@@ -1,2 +1,6 @@
 .DS_Store
 *.log
+states-10m.json
+node_modules/
+package.json
+package-lock.json
