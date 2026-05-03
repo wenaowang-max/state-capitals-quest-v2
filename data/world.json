@@ -1,0 +1,1835 @@
+{
+  "mode": "world",
+  "startNode": "ISL",
+  "continents": ["Europe", "Africa", "Asia", "Oceania", "South America", "North America"],
+  "path": [
+    "ISL", "GBR", "IRL",
+    "NOR", "SWE", "FIN", "EST", "LVA", "LTU", "BLR", "POL",
+    "DEU", "DNK", "NLD", "BEL", "LUX", "FRA", "CHE", "AUT", "LIE",
+    "CZE", "SVK", "HUN", "SVN", "HRV", "BIH", "SRB", "XKX", "MNE", "ALB", "MKD",
+    "GRC", "BGR", "ROU", "MDA", "UKR", "RUS",
+    "GEO", "ARM", "AZE", "TUR",
+    "CYP", "MLT",
+    "ITA", "SMR", "VAT", "MCO", "AND", "ESP", "PRT",
+    "MAR", "DZA", "TUN", "LBY", "EGY",
+    "SDN", "SSD", "ERI", "ETH", "DJI", "SOM", "KEN", "UGA", "RWA", "BDI",
+    "TZA", "MOZ", "MWI", "ZMB", "ZWE", "BWA", "NAM", "ZAF", "LSO", "SWZ",
+    "AGO", "COD", "COG", "GAB", "GNQ", "CMR", "CAF", "TCD", "NER", "NGA",
+    "BEN", "TGO", "GHA", "CIV", "LBR", "SLE", "GIN", "GNB", "SEN", "GMB",
+    "MLI", "BFA", "MRT", "ESH",
+    "CPV", "STP",
+    "COM", "MDG", "MUS", "SYC",
+    "JOR", "ISR", "PSE", "LBN", "SYR", "IRQ", "KWT", "SAU", "YEM", "OMN", "ARE", "QAT", "BHR",
+    "IRN", "AFG", "PAK", "IND", "NPL", "BTN", "BGD", "LKA", "MDV",
+    "KAZ", "TKM", "UZB", "KGZ", "TJK",
+    "CHN", "MNG", "PRK", "KOR", "JPN",
+    "TWN", "PHL", "VNM", "LAO", "KHM", "THA", "MMR", "MYS", "BRN", "SGP", "IDN", "TLS",
+    "PNG", "AUS", "NZL",
+    "SLB", "VUT", "FJI", "WSM", "TON", "KIR", "TUV", "NRU", "MHL", "FSM", "PLW",
+    "ARG", "CHL", "URY", "PRY", "BOL", "BRA", "PER", "ECU", "COL", "VEN", "GUY", "SUR",
+    "PAN", "CRI", "NIC", "HND", "SLV", "GTM", "BLZ", "MEX", "USA", "CAN",
+    "CUB", "JAM", "HTI", "DOM", "BHS", "TTO", "BRB", "LCA", "VCT", "GRD", "ATG", "DMA", "KNA"
+  ],
+  "transitions": {
+    "ISL->GBR": "fly",
+    "GBR->IRL": "fly",
+    "IRL->NOR": "fly",
+    "NOR->SWE": "adjacent",
+    "SWE->FIN": "adjacent",
+    "FIN->EST": "fly",
+    "EST->LVA": "adjacent",
+    "LVA->LTU": "adjacent",
+    "LTU->BLR": "adjacent",
+    "BLR->POL": "adjacent",
+    "POL->DEU": "adjacent",
+    "DEU->DNK": "adjacent",
+    "DNK->NLD": "fly",
+    "NLD->BEL": "adjacent",
+    "BEL->LUX": "adjacent",
+    "LUX->FRA": "adjacent",
+    "FRA->CHE": "adjacent",
+    "CHE->AUT": "adjacent",
+    "AUT->LIE": "adjacent",
+    "LIE->CZE": "fly",
+    "CZE->SVK": "adjacent",
+    "SVK->HUN": "adjacent",
+    "HUN->SVN": "adjacent",
+    "SVN->HRV": "adjacent",
+    "HRV->BIH": "adjacent",
+    "BIH->SRB": "adjacent",
+    "SRB->XKX": "adjacent",
+    "XKX->MNE": "adjacent",
+    "MNE->ALB": "adjacent",
+    "ALB->MKD": "adjacent",
+    "MKD->GRC": "adjacent",
+    "GRC->BGR": "adjacent",
+    "BGR->ROU": "adjacent",
+    "ROU->MDA": "adjacent",
+    "MDA->UKR": "adjacent",
+    "UKR->RUS": "adjacent",
+    "RUS->GEO": "adjacent",
+    "GEO->ARM": "adjacent",
+    "ARM->AZE": "adjacent",
+    "AZE->TUR": "adjacent",
+    "TUR->CYP": "fly",
+    "CYP->MLT": "fly",
+    "MLT->ITA": "fly",
+    "ITA->SMR": "adjacent",
+    "SMR->VAT": "fly",
+    "VAT->MCO": "fly",
+    "MCO->AND": "fly",
+    "AND->ESP": "adjacent",
+    "ESP->PRT": "adjacent",
+    "PRT->MAR": "fly",
+    "MAR->DZA": "adjacent",
+    "DZA->TUN": "adjacent",
+    "TUN->LBY": "adjacent",
+    "LBY->EGY": "adjacent",
+    "EGY->SDN": "adjacent",
+    "SDN->SSD": "adjacent",
+    "SSD->ERI": "fly",
+    "ERI->ETH": "adjacent",
+    "ETH->DJI": "adjacent",
+    "DJI->SOM": "adjacent",
+    "SOM->KEN": "adjacent",
+    "KEN->UGA": "adjacent",
+    "UGA->RWA": "adjacent",
+    "RWA->BDI": "adjacent",
+    "BDI->TZA": "adjacent",
+    "TZA->MOZ": "adjacent",
+    "MOZ->MWI": "adjacent",
+    "MWI->ZMB": "adjacent",
+    "ZMB->ZWE": "adjacent",
+    "ZWE->BWA": "adjacent",
+    "BWA->NAM": "adjacent",
+    "NAM->ZAF": "adjacent",
+    "ZAF->LSO": "adjacent",
+    "LSO->SWZ": "fly",
+    "SWZ->AGO": "fly",
+    "AGO->COD": "adjacent",
+    "COD->COG": "adjacent",
+    "COG->GAB": "adjacent",
+    "GAB->GNQ": "adjacent",
+    "GNQ->CMR": "adjacent",
+    "CMR->CAF": "adjacent",
+    "CAF->TCD": "adjacent",
+    "TCD->NER": "adjacent",
+    "NER->NGA": "adjacent",
+    "NGA->BEN": "adjacent",
+    "BEN->TGO": "adjacent",
+    "TGO->GHA": "adjacent",
+    "GHA->CIV": "adjacent",
+    "CIV->LBR": "adjacent",
+    "LBR->SLE": "adjacent",
+    "SLE->GIN": "adjacent",
+    "GIN->GNB": "adjacent",
+    "GNB->SEN": "adjacent",
+    "SEN->GMB": "adjacent",
+    "GMB->MLI": "fly",
+    "MLI->BFA": "adjacent",
+    "BFA->MRT": "fly",
+    "MRT->ESH": "adjacent",
+    "ESH->CPV": "fly",
+    "CPV->STP": "fly",
+    "STP->COM": "fly",
+    "COM->MDG": "fly",
+    "MDG->MUS": "fly",
+    "MUS->SYC": "fly",
+    "SYC->JOR": "fly",
+    "JOR->ISR": "adjacent",
+    "ISR->PSE": "adjacent",
+    "PSE->LBN": "adjacent",
+    "LBN->SYR": "adjacent",
+    "SYR->IRQ": "adjacent",
+    "IRQ->KWT": "adjacent",
+    "KWT->SAU": "adjacent",
+    "SAU->YEM": "adjacent",
+    "YEM->OMN": "adjacent",
+    "OMN->ARE": "adjacent",
+    "ARE->QAT": "adjacent",
+    "QAT->BHR": "fly",
+    "BHR->IRN": "fly",
+    "IRN->AFG": "adjacent",
+    "AFG->PAK": "adjacent",
+    "PAK->IND": "adjacent",
+    "IND->NPL": "adjacent",
+    "NPL->BTN": "adjacent",
+    "BTN->BGD": "fly",
+    "BGD->LKA": "fly",
+    "LKA->MDV": "fly",
+    "MDV->KAZ": "fly",
+    "KAZ->TKM": "adjacent",
+    "TKM->UZB": "adjacent",
+    "UZB->KGZ": "adjacent",
+    "KGZ->TJK": "adjacent",
+    "TJK->CHN": "adjacent",
+    "CHN->MNG": "adjacent",
+    "MNG->PRK": "fly",
+    "PRK->KOR": "adjacent",
+    "KOR->JPN": "fly",
+    "JPN->TWN": "fly",
+    "TWN->PHL": "fly",
+    "PHL->VNM": "fly",
+    "VNM->LAO": "adjacent",
+    "LAO->KHM": "adjacent",
+    "KHM->THA": "adjacent",
+    "THA->MMR": "adjacent",
+    "MMR->MYS": "fly",
+    "MYS->BRN": "adjacent",
+    "BRN->SGP": "fly",
+    "SGP->IDN": "fly",
+    "IDN->TLS": "adjacent",
+    "TLS->PNG": "fly",
+    "PNG->AUS": "adjacent",
+    "AUS->NZL": "fly",
+    "NZL->SLB": "fly",
+    "SLB->VUT": "fly",
+    "VUT->FJI": "fly",
+    "FJI->WSM": "fly",
+    "WSM->TON": "fly",
+    "TON->KIR": "fly",
+    "KIR->TUV": "fly",
+    "TUV->NRU": "fly",
+    "NRU->MHL": "fly",
+    "MHL->FSM": "fly",
+    "FSM->PLW": "fly",
+    "PLW->ARG": "fly",
+    "ARG->CHL": "adjacent",
+    "CHL->URY": "fly",
+    "URY->PRY": "fly",
+    "PRY->BOL": "adjacent",
+    "BOL->BRA": "adjacent",
+    "BRA->PER": "adjacent",
+    "PER->ECU": "adjacent",
+    "ECU->COL": "adjacent",
+    "COL->VEN": "adjacent",
+    "VEN->GUY": "adjacent",
+    "GUY->SUR": "adjacent",
+    "SUR->PAN": "fly",
+    "PAN->CRI": "adjacent",
+    "CRI->NIC": "adjacent",
+    "NIC->HND": "adjacent",
+    "HND->SLV": "adjacent",
+    "SLV->GTM": "adjacent",
+    "GTM->BLZ": "adjacent",
+    "BLZ->MEX": "adjacent",
+    "MEX->USA": "adjacent",
+    "USA->CAN": "adjacent",
+    "CAN->CUB": "fly",
+    "CUB->JAM": "fly",
+    "JAM->HTI": "fly",
+    "HTI->DOM": "adjacent",
+    "DOM->BHS": "fly",
+    "BHS->TTO": "fly",
+    "TTO->BRB": "fly",
+    "BRB->LCA": "fly",
+    "LCA->VCT": "adjacent",
+    "VCT->GRD": "fly",
+    "GRD->ATG": "fly",
+    "ATG->DMA": "fly",
+    "DMA->KNA": "fly"
+  },
+  "nodes": {
+    "ISL": {
+      "name": "Iceland",
+      "capital": "Reykjavik",
+      "continent": "Europe",
+      "iso3": "ISL",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "GBR": {
+      "name": "United Kingdom",
+      "capital": "London",
+      "continent": "Europe",
+      "iso3": "GBR",
+      "adjacent": ["IRL"],
+      "isIsland": true
+    },
+    "IRL": {
+      "name": "Ireland",
+      "capital": "Dublin",
+      "continent": "Europe",
+      "iso3": "IRL",
+      "adjacent": ["GBR"],
+      "isIsland": true
+    },
+    "NOR": {
+      "name": "Norway",
+      "capital": "Oslo",
+      "continent": "Europe",
+      "iso3": "NOR",
+      "adjacent": ["SWE", "FIN", "RUS", "DNK"],
+      "isIsland": false
+    },
+    "SWE": {
+      "name": "Sweden",
+      "capital": "Stockholm",
+      "continent": "Europe",
+      "iso3": "SWE",
+      "adjacent": ["NOR", "FIN", "DNK"],
+      "isIsland": false
+    },
+    "FIN": {
+      "name": "Finland",
+      "capital": "Helsinki",
+      "continent": "Europe",
+      "iso3": "FIN",
+      "adjacent": ["NOR", "SWE", "RUS"],
+      "isIsland": false
+    },
+    "EST": {
+      "name": "Estonia",
+      "capital": "Tallinn",
+      "continent": "Europe",
+      "iso3": "EST",
+      "adjacent": ["LVA", "RUS"],
+      "isIsland": false
+    },
+    "LVA": {
+      "name": "Latvia",
+      "capital": "Riga",
+      "continent": "Europe",
+      "iso3": "LVA",
+      "adjacent": ["EST", "LTU", "BLR", "RUS"],
+      "isIsland": false
+    },
+    "LTU": {
+      "name": "Lithuania",
+      "capital": "Vilnius",
+      "continent": "Europe",
+      "iso3": "LTU",
+      "adjacent": ["LVA", "BLR", "POL"],
+      "isIsland": false
+    },
+    "BLR": {
+      "name": "Belarus",
+      "capital": "Minsk",
+      "continent": "Europe",
+      "iso3": "BLR",
+      "adjacent": ["LTU", "LVA", "POL", "UKR", "RUS"],
+      "isIsland": false
+    },
+    "POL": {
+      "name": "Poland",
+      "capital": "Warsaw",
+      "continent": "Europe",
+      "iso3": "POL",
+      "adjacent": ["BLR", "LTU", "DEU", "CZE", "SVK", "UKR"],
+      "isIsland": false
+    },
+    "DEU": {
+      "name": "Germany",
+      "capital": "Berlin",
+      "continent": "Europe",
+      "iso3": "DEU",
+      "adjacent": ["POL", "DNK", "NLD", "BEL", "LUX", "FRA", "CHE", "AUT", "CZE"],
+      "isIsland": false
+    },
+    "DNK": {
+      "name": "Denmark",
+      "capital": "Copenhagen",
+      "continent": "Europe",
+      "iso3": "DNK",
+      "adjacent": ["DEU", "NOR", "SWE"],
+      "isIsland": false
+    },
+    "NLD": {
+      "name": "Netherlands",
+      "capital": "Amsterdam",
+      "continent": "Europe",
+      "iso3": "NLD",
+      "adjacent": ["DEU", "BEL"],
+      "isIsland": false,
+      "note": "Amsterdam is the constitutional capital; The Hague is the seat of government."
+    },
+    "BEL": {
+      "name": "Belgium",
+      "capital": "Brussels",
+      "continent": "Europe",
+      "iso3": "BEL",
+      "adjacent": ["NLD", "DEU", "LUX", "FRA"],
+      "isIsland": false
+    },
+    "LUX": {
+      "name": "Luxembourg",
+      "capital": "Luxembourg City",
+      "continent": "Europe",
+      "iso3": "LUX",
+      "adjacent": ["BEL", "DEU", "FRA"],
+      "isIsland": false
+    },
+    "FRA": {
+      "name": "France",
+      "capital": "Paris",
+      "continent": "Europe",
+      "iso3": "FRA",
+      "adjacent": ["LUX", "BEL", "DEU", "CHE", "ITA", "MCO", "ESP", "AND"],
+      "isIsland": false
+    },
+    "CHE": {
+      "name": "Switzerland",
+      "capital": "Bern",
+      "continent": "Europe",
+      "iso3": "CHE",
+      "adjacent": ["FRA", "DEU", "AUT", "LIE", "ITA"],
+      "isIsland": false
+    },
+    "AUT": {
+      "name": "Austria",
+      "capital": "Vienna",
+      "continent": "Europe",
+      "iso3": "AUT",
+      "adjacent": ["CHE", "DEU", "CZE", "SVK", "HUN", "SVN", "ITA", "LIE"],
+      "isIsland": false
+    },
+    "LIE": {
+      "name": "Liechtenstein",
+      "capital": "Vaduz",
+      "continent": "Europe",
+      "iso3": "LIE",
+      "adjacent": ["CHE", "AUT"],
+      "isIsland": false
+    },
+    "CZE": {
+      "name": "Czech Republic",
+      "capital": "Prague",
+      "continent": "Europe",
+      "iso3": "CZE",
+      "adjacent": ["DEU", "POL", "SVK", "AUT"],
+      "isIsland": false
+    },
+    "SVK": {
+      "name": "Slovakia",
+      "capital": "Bratislava",
+      "continent": "Europe",
+      "iso3": "SVK",
+      "adjacent": ["CZE", "POL", "HUN", "AUT", "UKR"],
+      "isIsland": false
+    },
+    "HUN": {
+      "name": "Hungary",
+      "capital": "Budapest",
+      "continent": "Europe",
+      "iso3": "HUN",
+      "adjacent": ["SVK", "SVN", "HRV", "SRB", "ROU", "UKR", "AUT"],
+      "isIsland": false
+    },
+    "SVN": {
+      "name": "Slovenia",
+      "capital": "Ljubljana",
+      "continent": "Europe",
+      "iso3": "SVN",
+      "adjacent": ["HUN", "AUT", "ITA", "HRV"],
+      "isIsland": false
+    },
+    "HRV": {
+      "name": "Croatia",
+      "capital": "Zagreb",
+      "continent": "Europe",
+      "iso3": "HRV",
+      "adjacent": ["SVN", "HUN", "SRB", "BIH", "MNE"],
+      "isIsland": false
+    },
+    "BIH": {
+      "name": "Bosnia and Herzegovina",
+      "capital": "Sarajevo",
+      "continent": "Europe",
+      "iso3": "BIH",
+      "adjacent": ["HRV", "SRB", "MNE"],
+      "isIsland": false
+    },
+    "SRB": {
+      "name": "Serbia",
+      "capital": "Belgrade",
+      "continent": "Europe",
+      "iso3": "SRB",
+      "adjacent": ["HUN", "HRV", "BIH", "MNE", "XKX", "MKD", "BGR", "ROU"],
+      "isIsland": false
+    },
+    "XKX": {
+      "name": "Kosovo",
+      "capital": "Pristina",
+      "continent": "Europe",
+      "iso3": "XKX",
+      "adjacent": ["SRB", "MNE", "ALB", "MKD"],
+      "isIsland": false,
+      "note": "Listed separately per US K-12 textbook convention. XKX is the provisional ISO code."
+    },
+    "MNE": {
+      "name": "Montenegro",
+      "capital": "Podgorica",
+      "continent": "Europe",
+      "iso3": "MNE",
+      "adjacent": ["HRV", "BIH", "SRB", "XKX", "ALB"],
+      "isIsland": false
+    },
+    "ALB": {
+      "name": "Albania",
+      "capital": "Tirana",
+      "continent": "Europe",
+      "iso3": "ALB",
+      "adjacent": ["MNE", "XKX", "MKD", "GRC"],
+      "isIsland": false
+    },
+    "MKD": {
+      "name": "North Macedonia",
+      "capital": "Skopje",
+      "continent": "Europe",
+      "iso3": "MKD",
+      "adjacent": ["SRB", "XKX", "ALB", "GRC", "BGR"],
+      "isIsland": false
+    },
+    "GRC": {
+      "name": "Greece",
+      "capital": "Athens",
+      "continent": "Europe",
+      "iso3": "GRC",
+      "adjacent": ["MKD", "ALB", "BGR", "TUR"],
+      "isIsland": false
+    },
+    "BGR": {
+      "name": "Bulgaria",
+      "capital": "Sofia",
+      "continent": "Europe",
+      "iso3": "BGR",
+      "adjacent": ["MKD", "SRB", "ROU", "GRC", "TUR"],
+      "isIsland": false
+    },
+    "ROU": {
+      "name": "Romania",
+      "capital": "Bucharest",
+      "continent": "Europe",
+      "iso3": "ROU",
+      "adjacent": ["BGR", "SRB", "HUN", "UKR", "MDA"],
+      "isIsland": false
+    },
+    "MDA": {
+      "name": "Moldova",
+      "capital": "Chisinau",
+      "continent": "Europe",
+      "iso3": "MDA",
+      "adjacent": ["ROU", "UKR"],
+      "isIsland": false
+    },
+    "UKR": {
+      "name": "Ukraine",
+      "capital": "Kyiv",
+      "continent": "Europe",
+      "iso3": "UKR",
+      "adjacent": ["MDA", "ROU", "HUN", "SVK", "POL", "BLR", "RUS"],
+      "isIsland": false
+    },
+    "RUS": {
+      "name": "Russia",
+      "capital": "Moscow",
+      "continent": "Europe",
+      "iso3": "RUS",
+      "adjacent": ["NOR", "FIN", "EST", "LVA", "BLR", "UKR", "GEO", "AZE", "KAZ", "CHN", "MNG", "PRK"],
+      "isIsland": false,
+      "note": "Russia spans Europe and Asia. Listed under Europe per K-12 textbook convention."
+    },
+    "GEO": {
+      "name": "Georgia",
+      "capital": "Tbilisi",
+      "continent": "Europe",
+      "iso3": "GEO",
+      "adjacent": ["RUS", "ARM", "AZE", "TUR"],
+      "isIsland": false,
+      "note": "Listed under Europe per K-12 textbook convention."
+    },
+    "ARM": {
+      "name": "Armenia",
+      "capital": "Yerevan",
+      "continent": "Europe",
+      "iso3": "ARM",
+      "adjacent": ["GEO", "AZE", "TUR", "IRN"],
+      "isIsland": false,
+      "note": "Sometimes listed under Asia; placed in Europe per K-12 textbook convention."
+    },
+    "AZE": {
+      "name": "Azerbaijan",
+      "capital": "Baku",
+      "continent": "Europe",
+      "iso3": "AZE",
+      "adjacent": ["GEO", "ARM", "TUR", "IRN", "RUS"],
+      "isIsland": false,
+      "note": "Sometimes listed under Asia; placed in Europe per K-12 textbook convention."
+    },
+    "TUR": {
+      "name": "Turkey",
+      "capital": "Ankara",
+      "continent": "Europe",
+      "iso3": "TUR",
+      "adjacent": ["GRC", "BGR", "GEO", "ARM", "AZE", "IRN", "IRQ", "SYR"],
+      "isIsland": false,
+      "note": "Turkey spans Europe and Asia. Listed under Europe per K-12 textbook convention."
+    },
+    "CYP": {
+      "name": "Cyprus",
+      "capital": "Nicosia",
+      "continent": "Europe",
+      "iso3": "CYP",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "MLT": {
+      "name": "Malta",
+      "capital": "Valletta",
+      "continent": "Europe",
+      "iso3": "MLT",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "ITA": {
+      "name": "Italy",
+      "capital": "Rome",
+      "continent": "Europe",
+      "iso3": "ITA",
+      "adjacent": ["FRA", "CHE", "AUT", "SVN", "SMR", "VAT"],
+      "isIsland": false
+    },
+    "SMR": {
+      "name": "San Marino",
+      "capital": "San Marino",
+      "continent": "Europe",
+      "iso3": "SMR",
+      "adjacent": ["ITA"],
+      "isIsland": false
+    },
+    "VAT": {
+      "name": "Vatican City",
+      "capital": "Vatican City",
+      "continent": "Europe",
+      "iso3": "VAT",
+      "adjacent": ["ITA"],
+      "isIsland": false
+    },
+    "MCO": {
+      "name": "Monaco",
+      "capital": "Monaco",
+      "continent": "Europe",
+      "iso3": "MCO",
+      "adjacent": ["FRA"],
+      "isIsland": false
+    },
+    "AND": {
+      "name": "Andorra",
+      "capital": "Andorra la Vella",
+      "continent": "Europe",
+      "iso3": "AND",
+      "adjacent": ["ESP", "FRA"],
+      "isIsland": false
+    },
+    "ESP": {
+      "name": "Spain",
+      "capital": "Madrid",
+      "continent": "Europe",
+      "iso3": "ESP",
+      "adjacent": ["PRT", "FRA", "AND"],
+      "isIsland": false
+    },
+    "PRT": {
+      "name": "Portugal",
+      "capital": "Lisbon",
+      "continent": "Europe",
+      "iso3": "PRT",
+      "adjacent": ["ESP"],
+      "isIsland": false
+    },
+    "MAR": {
+      "name": "Morocco",
+      "capital": "Rabat",
+      "continent": "Africa",
+      "iso3": "MAR",
+      "adjacent": ["DZA", "ESH"],
+      "isIsland": false
+    },
+    "DZA": {
+      "name": "Algeria",
+      "capital": "Algiers",
+      "continent": "Africa",
+      "iso3": "DZA",
+      "adjacent": ["MAR", "TUN", "LBY", "NER", "MLI", "MRT", "ESH"],
+      "isIsland": false
+    },
+    "TUN": {
+      "name": "Tunisia",
+      "capital": "Tunis",
+      "continent": "Africa",
+      "iso3": "TUN",
+      "adjacent": ["DZA", "LBY"],
+      "isIsland": false
+    },
+    "LBY": {
+      "name": "Libya",
+      "capital": "Tripoli",
+      "continent": "Africa",
+      "iso3": "LBY",
+      "adjacent": ["TUN", "DZA", "NER", "TCD", "SDN", "EGY"],
+      "isIsland": false
+    },
+    "EGY": {
+      "name": "Egypt",
+      "capital": "Cairo",
+      "continent": "Africa",
+      "iso3": "EGY",
+      "adjacent": ["LBY", "SDN", "ISR", "PSE"],
+      "isIsland": false
+    },
+    "SDN": {
+      "name": "Sudan",
+      "capital": "Khartoum",
+      "continent": "Africa",
+      "iso3": "SDN",
+      "adjacent": ["EGY", "LBY", "TCD", "CAF", "SSD", "ETH", "ERI"],
+      "isIsland": false
+    },
+    "ERI": {
+      "name": "Eritrea",
+      "capital": "Asmara",
+      "continent": "Africa",
+      "iso3": "ERI",
+      "adjacent": ["SDN", "ETH", "DJI"],
+      "isIsland": false
+    },
+    "ETH": {
+      "name": "Ethiopia",
+      "capital": "Addis Ababa",
+      "continent": "Africa",
+      "iso3": "ETH",
+      "adjacent": ["ERI", "SDN", "SSD", "KEN", "SOM", "DJI"],
+      "isIsland": false
+    },
+    "DJI": {
+      "name": "Djibouti",
+      "capital": "Djibouti",
+      "continent": "Africa",
+      "iso3": "DJI",
+      "adjacent": ["ERI", "ETH", "SOM"],
+      "isIsland": false
+    },
+    "SOM": {
+      "name": "Somalia",
+      "capital": "Mogadishu",
+      "continent": "Africa",
+      "iso3": "SOM",
+      "adjacent": ["DJI", "ETH", "KEN"],
+      "isIsland": false
+    },
+    "KEN": {
+      "name": "Kenya",
+      "capital": "Nairobi",
+      "continent": "Africa",
+      "iso3": "KEN",
+      "adjacent": ["SOM", "ETH", "SSD", "UGA", "TZA"],
+      "isIsland": false
+    },
+    "UGA": {
+      "name": "Uganda",
+      "capital": "Kampala",
+      "continent": "Africa",
+      "iso3": "UGA",
+      "adjacent": ["KEN", "SSD", "COD", "RWA", "TZA"],
+      "isIsland": false
+    },
+    "RWA": {
+      "name": "Rwanda",
+      "capital": "Kigali",
+      "continent": "Africa",
+      "iso3": "RWA",
+      "adjacent": ["UGA", "COD", "BDI", "TZA"],
+      "isIsland": false
+    },
+    "BDI": {
+      "name": "Burundi",
+      "capital": "Gitega",
+      "continent": "Africa",
+      "iso3": "BDI",
+      "adjacent": ["RWA", "COD", "TZA"],
+      "isIsland": false
+    },
+    "TZA": {
+      "name": "Tanzania",
+      "capital": "Dodoma",
+      "continent": "Africa",
+      "iso3": "TZA",
+      "adjacent": ["KEN", "UGA", "RWA", "BDI", "COD", "ZMB", "MWI", "MOZ"],
+      "isIsland": false
+    },
+    "MOZ": {
+      "name": "Mozambique",
+      "capital": "Maputo",
+      "continent": "Africa",
+      "iso3": "MOZ",
+      "adjacent": ["TZA", "MWI", "ZMB", "ZWE", "ZAF", "SWZ"],
+      "isIsland": false
+    },
+    "MWI": {
+      "name": "Malawi",
+      "capital": "Lilongwe",
+      "continent": "Africa",
+      "iso3": "MWI",
+      "adjacent": ["MOZ", "TZA", "ZMB"],
+      "isIsland": false
+    },
+    "ZMB": {
+      "name": "Zambia",
+      "capital": "Lusaka",
+      "continent": "Africa",
+      "iso3": "ZMB",
+      "adjacent": ["MWI", "TZA", "COD", "AGO", "ZWE", "BWA", "NAM", "MOZ"],
+      "isIsland": false
+    },
+    "ZWE": {
+      "name": "Zimbabwe",
+      "capital": "Harare",
+      "continent": "Africa",
+      "iso3": "ZWE",
+      "adjacent": ["ZMB", "BWA", "MOZ", "ZAF"],
+      "isIsland": false
+    },
+    "BWA": {
+      "name": "Botswana",
+      "capital": "Gaborone",
+      "continent": "Africa",
+      "iso3": "BWA",
+      "adjacent": ["ZWE", "ZMB", "NAM", "ZAF"],
+      "isIsland": false
+    },
+    "NAM": {
+      "name": "Namibia",
+      "capital": "Windhoek",
+      "continent": "Africa",
+      "iso3": "NAM",
+      "adjacent": ["BWA", "ZMB", "AGO", "ZAF"],
+      "isIsland": false
+    },
+    "ZAF": {
+      "name": "South Africa",
+      "capital": "Pretoria",
+      "continent": "Africa",
+      "iso3": "ZAF",
+      "adjacent": ["NAM", "BWA", "ZWE", "MOZ", "SWZ", "LSO"],
+      "isIsland": false,
+      "note": "Pretoria is the executive capital. Cape Town is the legislative capital; Bloemfontein is the judicial capital."
+    },
+    "LSO": {
+      "name": "Lesotho",
+      "capital": "Maseru",
+      "continent": "Africa",
+      "iso3": "LSO",
+      "adjacent": ["ZAF"],
+      "isIsland": false
+    },
+    "SWZ": {
+      "name": "Eswatini",
+      "capital": "Mbabane",
+      "continent": "Africa",
+      "iso3": "SWZ",
+      "adjacent": ["ZAF", "MOZ"],
+      "isIsland": false
+    },
+    "AGO": {
+      "name": "Angola",
+      "capital": "Luanda",
+      "continent": "Africa",
+      "iso3": "AGO",
+      "adjacent": ["COD", "ZMB", "NAM", "COG"],
+      "isIsland": false
+    },
+    "COD": {
+      "name": "Democratic Republic of the Congo",
+      "capital": "Kinshasa",
+      "continent": "Africa",
+      "iso3": "COD",
+      "adjacent": ["AGO", "COG", "CAF", "SSD", "UGA", "RWA", "BDI", "TZA", "ZMB"],
+      "isIsland": false
+    },
+    "COG": {
+      "name": "Republic of the Congo",
+      "capital": "Brazzaville",
+      "continent": "Africa",
+      "iso3": "COG",
+      "adjacent": ["COD", "GAB", "CMR", "CAF", "AGO"],
+      "isIsland": false
+    },
+    "GAB": {
+      "name": "Gabon",
+      "capital": "Libreville",
+      "continent": "Africa",
+      "iso3": "GAB",
+      "adjacent": ["COG", "CMR", "GNQ"],
+      "isIsland": false
+    },
+    "CMR": {
+      "name": "Cameroon",
+      "capital": "Yaounde",
+      "continent": "Africa",
+      "iso3": "CMR",
+      "adjacent": ["GAB", "COG", "CAF", "TCD", "NGA", "GNQ"],
+      "isIsland": false
+    },
+    "CAF": {
+      "name": "Central African Republic",
+      "capital": "Bangui",
+      "continent": "Africa",
+      "iso3": "CAF",
+      "adjacent": ["CMR", "TCD", "SDN", "SSD", "COD", "COG"],
+      "isIsland": false
+    },
+    "TCD": {
+      "name": "Chad",
+      "capital": "N'Djamena",
+      "continent": "Africa",
+      "iso3": "TCD",
+      "adjacent": ["CAF", "SDN", "SSD", "LBY", "NER", "NGA", "CMR"],
+      "isIsland": false
+    },
+    "NER": {
+      "name": "Niger",
+      "capital": "Niamey",
+      "continent": "Africa",
+      "iso3": "NER",
+      "adjacent": ["TCD", "LBY", "DZA", "MLI", "BFA", "BEN", "NGA"],
+      "isIsland": false
+    },
+    "NGA": {
+      "name": "Nigeria",
+      "capital": "Abuja",
+      "continent": "Africa",
+      "iso3": "NGA",
+      "adjacent": ["NER", "TCD", "CMR", "BEN"],
+      "isIsland": false
+    },
+    "BEN": {
+      "name": "Benin",
+      "capital": "Porto-Novo",
+      "continent": "Africa",
+      "iso3": "BEN",
+      "adjacent": ["NGA", "NER", "BFA", "TGO"],
+      "isIsland": false
+    },
+    "TGO": {
+      "name": "Togo",
+      "capital": "Lome",
+      "continent": "Africa",
+      "iso3": "TGO",
+      "adjacent": ["BEN", "BFA", "GHA"],
+      "isIsland": false
+    },
+    "GHA": {
+      "name": "Ghana",
+      "capital": "Accra",
+      "continent": "Africa",
+      "iso3": "GHA",
+      "adjacent": ["TGO", "BFA", "CIV"],
+      "isIsland": false
+    },
+    "CIV": {
+      "name": "Cote d'Ivoire",
+      "capital": "Yamoussoukro",
+      "continent": "Africa",
+      "iso3": "CIV",
+      "adjacent": ["GHA", "BFA", "MLI", "GIN", "LBR"],
+      "isIsland": false,
+      "note": "Yamoussoukro is the official capital. Abidjan is the economic capital and seat of government."
+    },
+    "LBR": {
+      "name": "Liberia",
+      "capital": "Monrovia",
+      "continent": "Africa",
+      "iso3": "LBR",
+      "adjacent": ["CIV", "GIN", "SLE"],
+      "isIsland": false
+    },
+    "SLE": {
+      "name": "Sierra Leone",
+      "capital": "Freetown",
+      "continent": "Africa",
+      "iso3": "SLE",
+      "adjacent": ["LBR", "GIN"],
+      "isIsland": false
+    },
+    "GIN": {
+      "name": "Guinea",
+      "capital": "Conakry",
+      "continent": "Africa",
+      "iso3": "GIN",
+      "adjacent": ["SLE", "LBR", "CIV", "MLI", "SEN", "GNB"],
+      "isIsland": false
+    },
+    "GNB": {
+      "name": "Guinea-Bissau",
+      "capital": "Bissau",
+      "continent": "Africa",
+      "iso3": "GNB",
+      "adjacent": ["GIN", "SEN"],
+      "isIsland": false
+    },
+    "SEN": {
+      "name": "Senegal",
+      "capital": "Dakar",
+      "continent": "Africa",
+      "iso3": "SEN",
+      "adjacent": ["GNB", "GIN", "MLI", "MRT", "GMB"],
+      "isIsland": false
+    },
+    "GMB": {
+      "name": "Gambia",
+      "capital": "Banjul",
+      "continent": "Africa",
+      "iso3": "GMB",
+      "adjacent": ["SEN"],
+      "isIsland": false
+    },
+    "MLI": {
+      "name": "Mali",
+      "capital": "Bamako",
+      "continent": "Africa",
+      "iso3": "MLI",
+      "adjacent": ["SEN", "GIN", "CIV", "BFA", "NER", "DZA", "MRT"],
+      "isIsland": false
+    },
+    "BFA": {
+      "name": "Burkina Faso",
+      "capital": "Ouagadougou",
+      "continent": "Africa",
+      "iso3": "BFA",
+      "adjacent": ["MLI", "NER", "BEN", "TGO", "GHA", "CIV"],
+      "isIsland": false
+    },
+    "MRT": {
+      "name": "Mauritania",
+      "capital": "Nouakchott",
+      "continent": "Africa",
+      "iso3": "MRT",
+      "adjacent": ["SEN", "MLI", "DZA", "ESH"],
+      "isIsland": false
+    },
+    "ESH": {
+      "name": "Western Sahara",
+      "capital": "Laayoune",
+      "continent": "Africa",
+      "iso3": "ESH",
+      "adjacent": ["MAR", "DZA", "MRT"],
+      "isIsland": false,
+      "note": "Contested territory. Listed separately per US K-12 textbook convention. Administered mainly by Morocco."
+    },
+    "CPV": {
+      "name": "Cape Verde",
+      "capital": "Praia",
+      "continent": "Africa",
+      "iso3": "CPV",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "STP": {
+      "name": "Sao Tome and Principe",
+      "capital": "Sao Tome",
+      "continent": "Africa",
+      "iso3": "STP",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "GNQ": {
+      "name": "Equatorial Guinea",
+      "capital": "Malabo",
+      "continent": "Africa",
+      "iso3": "GNQ",
+      "adjacent": ["CMR", "GAB"],
+      "isIsland": false
+    },
+    "SSD": {
+      "name": "South Sudan",
+      "capital": "Juba",
+      "continent": "Africa",
+      "iso3": "SSD",
+      "adjacent": ["SDN", "ETH", "KEN", "UGA", "COD", "CAF", "TCD"],
+      "isIsland": false
+    },
+    "COM": {
+      "name": "Comoros",
+      "capital": "Moroni",
+      "continent": "Africa",
+      "iso3": "COM",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "MDG": {
+      "name": "Madagascar",
+      "capital": "Antananarivo",
+      "continent": "Africa",
+      "iso3": "MDG",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "MUS": {
+      "name": "Mauritius",
+      "capital": "Port Louis",
+      "continent": "Africa",
+      "iso3": "MUS",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "SYC": {
+      "name": "Seychelles",
+      "capital": "Victoria",
+      "continent": "Africa",
+      "iso3": "SYC",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "JOR": {
+      "name": "Jordan",
+      "capital": "Amman",
+      "continent": "Asia",
+      "iso3": "JOR",
+      "adjacent": ["ISR", "PSE", "SYR", "IRQ", "SAU"],
+      "isIsland": false
+    },
+    "ISR": {
+      "name": "Israel",
+      "capital": "Jerusalem",
+      "continent": "Asia",
+      "iso3": "ISR",
+      "adjacent": ["EGY", "JOR", "PSE", "LBN", "SYR"],
+      "isIsland": false,
+      "note": "West Jerusalem is internationally recognized as the capital. East Jerusalem is contested."
+    },
+    "PSE": {
+      "name": "Palestine",
+      "capital": "East Jerusalem",
+      "continent": "Asia",
+      "iso3": "PSE",
+      "adjacent": ["ISR", "EGY", "JOR", "LBN"],
+      "isIsland": false,
+      "de_facto_capital": "Ramallah",
+      "note": "East Jerusalem is the claimed capital. Ramallah serves as the de facto administrative center."
+    },
+    "LBN": {
+      "name": "Lebanon",
+      "capital": "Beirut",
+      "continent": "Asia",
+      "iso3": "LBN",
+      "adjacent": ["SYR", "ISR", "PSE"],
+      "isIsland": false
+    },
+    "SYR": {
+      "name": "Syria",
+      "capital": "Damascus",
+      "continent": "Asia",
+      "iso3": "SYR",
+      "adjacent": ["LBN", "JOR", "ISR", "IRQ", "TUR"],
+      "isIsland": false
+    },
+    "IRQ": {
+      "name": "Iraq",
+      "capital": "Baghdad",
+      "continent": "Asia",
+      "iso3": "IRQ",
+      "adjacent": ["SYR", "JOR", "SAU", "KWT", "IRN", "TUR"],
+      "isIsland": false
+    },
+    "KWT": {
+      "name": "Kuwait",
+      "capital": "Kuwait City",
+      "continent": "Asia",
+      "iso3": "KWT",
+      "adjacent": ["IRQ", "SAU"],
+      "isIsland": false
+    },
+    "SAU": {
+      "name": "Saudi Arabia",
+      "capital": "Riyadh",
+      "continent": "Asia",
+      "iso3": "SAU",
+      "adjacent": ["JOR", "IRQ", "KWT", "QAT", "ARE", "OMN", "YEM"],
+      "isIsland": false
+    },
+    "YEM": {
+      "name": "Yemen",
+      "capital": "Sanaa",
+      "continent": "Asia",
+      "iso3": "YEM",
+      "adjacent": ["SAU", "OMN"],
+      "isIsland": false
+    },
+    "OMN": {
+      "name": "Oman",
+      "capital": "Muscat",
+      "continent": "Asia",
+      "iso3": "OMN",
+      "adjacent": ["YEM", "SAU", "ARE"],
+      "isIsland": false
+    },
+    "ARE": {
+      "name": "United Arab Emirates",
+      "capital": "Abu Dhabi",
+      "continent": "Asia",
+      "iso3": "ARE",
+      "adjacent": ["OMN", "SAU", "QAT"],
+      "isIsland": false
+    },
+    "QAT": {
+      "name": "Qatar",
+      "capital": "Doha",
+      "continent": "Asia",
+      "iso3": "QAT",
+      "adjacent": ["SAU", "ARE"],
+      "isIsland": false
+    },
+    "BHR": {
+      "name": "Bahrain",
+      "capital": "Manama",
+      "continent": "Asia",
+      "iso3": "BHR",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "IRN": {
+      "name": "Iran",
+      "capital": "Tehran",
+      "continent": "Asia",
+      "iso3": "IRN",
+      "adjacent": ["IRQ", "TUR", "ARM", "AZE", "TKM", "AFG", "PAK"],
+      "isIsland": false
+    },
+    "AFG": {
+      "name": "Afghanistan",
+      "capital": "Kabul",
+      "continent": "Asia",
+      "iso3": "AFG",
+      "adjacent": ["IRN", "TKM", "UZB", "TJK", "CHN", "PAK"],
+      "isIsland": false
+    },
+    "PAK": {
+      "name": "Pakistan",
+      "capital": "Islamabad",
+      "continent": "Asia",
+      "iso3": "PAK",
+      "adjacent": ["AFG", "IRN", "IND", "CHN"],
+      "isIsland": false
+    },
+    "IND": {
+      "name": "India",
+      "capital": "New Delhi",
+      "continent": "Asia",
+      "iso3": "IND",
+      "adjacent": ["PAK", "CHN", "NPL", "BTN", "BGD", "MMR"],
+      "isIsland": false
+    },
+    "NPL": {
+      "name": "Nepal",
+      "capital": "Kathmandu",
+      "continent": "Asia",
+      "iso3": "NPL",
+      "adjacent": ["IND", "CHN", "BTN"],
+      "isIsland": false
+    },
+    "BTN": {
+      "name": "Bhutan",
+      "capital": "Thimphu",
+      "continent": "Asia",
+      "iso3": "BTN",
+      "adjacent": ["NPL", "IND", "CHN"],
+      "isIsland": false
+    },
+    "BGD": {
+      "name": "Bangladesh",
+      "capital": "Dhaka",
+      "continent": "Asia",
+      "iso3": "BGD",
+      "adjacent": ["IND", "MMR"],
+      "isIsland": false
+    },
+    "LKA": {
+      "name": "Sri Lanka",
+      "capital": "Sri Jayawardenepura Kotte",
+      "continent": "Asia",
+      "iso3": "LKA",
+      "adjacent": [],
+      "isIsland": true,
+      "note": "Sri Jayawardenepura Kotte is the official legislative capital. Colombo is the commercial capital."
+    },
+    "MDV": {
+      "name": "Maldives",
+      "capital": "Male",
+      "continent": "Asia",
+      "iso3": "MDV",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "KAZ": {
+      "name": "Kazakhstan",
+      "capital": "Astana",
+      "continent": "Asia",
+      "iso3": "KAZ",
+      "adjacent": ["RUS", "CHN", "KGZ", "UZB", "TKM"],
+      "isIsland": false,
+      "note": "Capital was renamed from Almaty to Astana, then Nur-Sultan, then back to Astana in 2022."
+    },
+    "TKM": {
+      "name": "Turkmenistan",
+      "capital": "Ashgabat",
+      "continent": "Asia",
+      "iso3": "TKM",
+      "adjacent": ["KAZ", "UZB", "AFG", "IRN"],
+      "isIsland": false
+    },
+    "UZB": {
+      "name": "Uzbekistan",
+      "capital": "Tashkent",
+      "continent": "Asia",
+      "iso3": "UZB",
+      "adjacent": ["KAZ", "TKM", "AFG", "TJK", "KGZ"],
+      "isIsland": false
+    },
+    "KGZ": {
+      "name": "Kyrgyzstan",
+      "capital": "Bishkek",
+      "continent": "Asia",
+      "iso3": "KGZ",
+      "adjacent": ["KAZ", "UZB", "TJK", "CHN"],
+      "isIsland": false
+    },
+    "TJK": {
+      "name": "Tajikistan",
+      "capital": "Dushanbe",
+      "continent": "Asia",
+      "iso3": "TJK",
+      "adjacent": ["KGZ", "UZB", "AFG", "CHN"],
+      "isIsland": false
+    },
+    "CHN": {
+      "name": "China",
+      "capital": "Beijing",
+      "continent": "Asia",
+      "iso3": "CHN",
+      "adjacent": ["RUS", "MNG", "KAZ", "KGZ", "TJK", "AFG", "PAK", "IND", "NPL", "BTN", "MMR", "LAO", "VNM", "PRK"],
+      "isIsland": false
+    },
+    "MNG": {
+      "name": "Mongolia",
+      "capital": "Ulaanbaatar",
+      "continent": "Asia",
+      "iso3": "MNG",
+      "adjacent": ["RUS", "CHN"],
+      "isIsland": false
+    },
+    "PRK": {
+      "name": "North Korea",
+      "capital": "Pyongyang",
+      "continent": "Asia",
+      "iso3": "PRK",
+      "adjacent": ["CHN", "RUS", "KOR"],
+      "isIsland": false
+    },
+    "KOR": {
+      "name": "South Korea",
+      "capital": "Seoul",
+      "continent": "Asia",
+      "iso3": "KOR",
+      "adjacent": ["PRK"],
+      "isIsland": false
+    },
+    "JPN": {
+      "name": "Japan",
+      "capital": "Tokyo",
+      "continent": "Asia",
+      "iso3": "JPN",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "TWN": {
+      "name": "Taiwan",
+      "capital": "Taipei",
+      "continent": "Asia",
+      "iso3": "TWN",
+      "adjacent": [],
+      "isIsland": true,
+      "note": "Listed separately per US K-12 textbook convention."
+    },
+    "PHL": {
+      "name": "Philippines",
+      "capital": "Manila",
+      "continent": "Asia",
+      "iso3": "PHL",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "VNM": {
+      "name": "Vietnam",
+      "capital": "Hanoi",
+      "continent": "Asia",
+      "iso3": "VNM",
+      "adjacent": ["CHN", "LAO", "KHM"],
+      "isIsland": false
+    },
+    "LAO": {
+      "name": "Laos",
+      "capital": "Vientiane",
+      "continent": "Asia",
+      "iso3": "LAO",
+      "adjacent": ["VNM", "CHN", "MMR", "THA", "KHM"],
+      "isIsland": false
+    },
+    "KHM": {
+      "name": "Cambodia",
+      "capital": "Phnom Penh",
+      "continent": "Asia",
+      "iso3": "KHM",
+      "adjacent": ["VNM", "LAO", "THA"],
+      "isIsland": false
+    },
+    "THA": {
+      "name": "Thailand",
+      "capital": "Bangkok",
+      "continent": "Asia",
+      "iso3": "THA",
+      "adjacent": ["KHM", "LAO", "MMR", "MYS"],
+      "isIsland": false
+    },
+    "MMR": {
+      "name": "Myanmar",
+      "capital": "Naypyidaw",
+      "continent": "Asia",
+      "iso3": "MMR",
+      "adjacent": ["THA", "LAO", "CHN", "IND", "BGD"],
+      "isIsland": false
+    },
+    "MYS": {
+      "name": "Malaysia",
+      "capital": "Kuala Lumpur",
+      "continent": "Asia",
+      "iso3": "MYS",
+      "adjacent": ["THA", "BRN", "IDN", "SGP"],
+      "isIsland": false
+    },
+    "BRN": {
+      "name": "Brunei",
+      "capital": "Bandar Seri Begawan",
+      "continent": "Asia",
+      "iso3": "BRN",
+      "adjacent": ["MYS"],
+      "isIsland": false
+    },
+    "SGP": {
+      "name": "Singapore",
+      "capital": "Singapore",
+      "continent": "Asia",
+      "iso3": "SGP",
+      "adjacent": ["MYS"],
+      "isIsland": true
+    },
+    "IDN": {
+      "name": "Indonesia",
+      "capital": "Jakarta",
+      "continent": "Asia",
+      "iso3": "IDN",
+      "adjacent": ["MYS", "PNG", "TLS"],
+      "isIsland": true
+    },
+    "TLS": {
+      "name": "Timor-Leste",
+      "capital": "Dili",
+      "continent": "Asia",
+      "iso3": "TLS",
+      "adjacent": ["IDN"],
+      "isIsland": false
+    },
+    "PNG": {
+      "name": "Papua New Guinea",
+      "capital": "Port Moresby",
+      "continent": "Oceania",
+      "iso3": "PNG",
+      "adjacent": ["IDN", "AUS"],
+      "isIsland": true
+    },
+    "AUS": {
+      "name": "Australia",
+      "capital": "Canberra",
+      "continent": "Oceania",
+      "iso3": "AUS",
+      "adjacent": ["PNG"],
+      "isIsland": true
+    },
+    "NZL": {
+      "name": "New Zealand",
+      "capital": "Wellington",
+      "continent": "Oceania",
+      "iso3": "NZL",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "SLB": {
+      "name": "Solomon Islands",
+      "capital": "Honiara",
+      "continent": "Oceania",
+      "iso3": "SLB",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "VUT": {
+      "name": "Vanuatu",
+      "capital": "Port Vila",
+      "continent": "Oceania",
+      "iso3": "VUT",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "FJI": {
+      "name": "Fiji",
+      "capital": "Suva",
+      "continent": "Oceania",
+      "iso3": "FJI",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "WSM": {
+      "name": "Samoa",
+      "capital": "Apia",
+      "continent": "Oceania",
+      "iso3": "WSM",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "TON": {
+      "name": "Tonga",
+      "capital": "Nukualofa",
+      "continent": "Oceania",
+      "iso3": "TON",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "KIR": {
+      "name": "Kiribati",
+      "capital": "South Tarawa",
+      "continent": "Oceania",
+      "iso3": "KIR",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "TUV": {
+      "name": "Tuvalu",
+      "capital": "Funafuti",
+      "continent": "Oceania",
+      "iso3": "TUV",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "NRU": {
+      "name": "Nauru",
+      "capital": "Yaren",
+      "continent": "Oceania",
+      "iso3": "NRU",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "MHL": {
+      "name": "Marshall Islands",
+      "capital": "Majuro",
+      "continent": "Oceania",
+      "iso3": "MHL",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "FSM": {
+      "name": "Micronesia",
+      "capital": "Palikir",
+      "continent": "Oceania",
+      "iso3": "FSM",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "PLW": {
+      "name": "Palau",
+      "capital": "Ngerulmud",
+      "continent": "Oceania",
+      "iso3": "PLW",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "ARG": {
+      "name": "Argentina",
+      "capital": "Buenos Aires",
+      "continent": "South America",
+      "iso3": "ARG",
+      "adjacent": ["CHL", "BOL", "PRY", "BRA", "URY"],
+      "isIsland": false
+    },
+    "CHL": {
+      "name": "Chile",
+      "capital": "Santiago",
+      "continent": "South America",
+      "iso3": "CHL",
+      "adjacent": ["ARG", "BOL", "PER"],
+      "isIsland": false
+    },
+    "URY": {
+      "name": "Uruguay",
+      "capital": "Montevideo",
+      "continent": "South America",
+      "iso3": "URY",
+      "adjacent": ["ARG", "BRA"],
+      "isIsland": false
+    },
+    "PRY": {
+      "name": "Paraguay",
+      "capital": "Asuncion",
+      "continent": "South America",
+      "iso3": "PRY",
+      "adjacent": ["ARG", "BOL", "BRA"],
+      "isIsland": false
+    },
+    "BOL": {
+      "name": "Bolivia",
+      "capital": "Sucre",
+      "continent": "South America",
+      "iso3": "BOL",
+      "adjacent": ["CHL", "ARG", "PRY", "BRA", "PER"],
+      "isIsland": false,
+      "note": "Sucre is the constitutional capital. La Paz is the seat of government."
+    },
+    "BRA": {
+      "name": "Brazil",
+      "capital": "Brasilia",
+      "continent": "South America",
+      "iso3": "BRA",
+      "adjacent": ["ARG", "PRY", "BOL", "PER", "COL", "VEN", "GUY", "SUR", "URY"],
+      "isIsland": false
+    },
+    "PER": {
+      "name": "Peru",
+      "capital": "Lima",
+      "continent": "South America",
+      "iso3": "PER",
+      "adjacent": ["CHL", "BOL", "BRA", "COL", "ECU"],
+      "isIsland": false
+    },
+    "ECU": {
+      "name": "Ecuador",
+      "capital": "Quito",
+      "continent": "South America",
+      "iso3": "ECU",
+      "adjacent": ["PER", "COL"],
+      "isIsland": false
+    },
+    "COL": {
+      "name": "Colombia",
+      "capital": "Bogota",
+      "continent": "South America",
+      "iso3": "COL",
+      "adjacent": ["ECU", "PER", "BRA", "VEN", "PAN"],
+      "isIsland": false
+    },
+    "VEN": {
+      "name": "Venezuela",
+      "capital": "Caracas",
+      "continent": "South America",
+      "iso3": "VEN",
+      "adjacent": ["COL", "BRA", "GUY"],
+      "isIsland": false
+    },
+    "GUY": {
+      "name": "Guyana",
+      "capital": "Georgetown",
+      "continent": "South America",
+      "iso3": "GUY",
+      "adjacent": ["VEN", "BRA", "SUR"],
+      "isIsland": false
+    },
+    "SUR": {
+      "name": "Suriname",
+      "capital": "Paramaribo",
+      "continent": "South America",
+      "iso3": "SUR",
+      "adjacent": ["GUY", "BRA"],
+      "isIsland": false
+    },
+    "PAN": {
+      "name": "Panama",
+      "capital": "Panama City",
+      "continent": "North America",
+      "iso3": "PAN",
+      "adjacent": ["COL", "CRI"],
+      "isIsland": false
+    },
+    "CRI": {
+      "name": "Costa Rica",
+      "capital": "San Jose",
+      "continent": "North America",
+      "iso3": "CRI",
+      "adjacent": ["PAN", "NIC"],
+      "isIsland": false
+    },
+    "NIC": {
+      "name": "Nicaragua",
+      "capital": "Managua",
+      "continent": "North America",
+      "iso3": "NIC",
+      "adjacent": ["CRI", "HND"],
+      "isIsland": false
+    },
+    "HND": {
+      "name": "Honduras",
+      "capital": "Tegucigalpa",
+      "continent": "North America",
+      "iso3": "HND",
+      "adjacent": ["NIC", "SLV", "GTM"],
+      "isIsland": false
+    },
+    "SLV": {
+      "name": "El Salvador",
+      "capital": "San Salvador",
+      "continent": "North America",
+      "iso3": "SLV",
+      "adjacent": ["HND", "GTM"],
+      "isIsland": false
+    },
+    "GTM": {
+      "name": "Guatemala",
+      "capital": "Guatemala City",
+      "continent": "North America",
+      "iso3": "GTM",
+      "adjacent": ["SLV", "HND", "BLZ", "MEX"],
+      "isIsland": false
+    },
+    "BLZ": {
+      "name": "Belize",
+      "capital": "Belmopan",
+      "continent": "North America",
+      "iso3": "BLZ",
+      "adjacent": ["GTM", "MEX"],
+      "isIsland": false
+    },
+    "MEX": {
+      "name": "Mexico",
+      "capital": "Mexico City",
+      "continent": "North America",
+      "iso3": "MEX",
+      "adjacent": ["USA", "GTM", "BLZ"],
+      "isIsland": false
+    },
+    "USA": {
+      "name": "United States",
+      "capital": "Washington, D.C.",
+      "continent": "North America",
+      "iso3": "USA",
+      "adjacent": ["CAN", "MEX"],
+      "isIsland": false
+    },
+    "CAN": {
+      "name": "Canada",
+      "capital": "Ottawa",
+      "continent": "North America",
+      "iso3": "CAN",
+      "adjacent": ["USA"],
+      "isIsland": false
+    },
+    "CUB": {
+      "name": "Cuba",
+      "capital": "Havana",
+      "continent": "North America",
+      "iso3": "CUB",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "JAM": {
+      "name": "Jamaica",
+      "capital": "Kingston",
+      "continent": "North America",
+      "iso3": "JAM",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "HTI": {
+      "name": "Haiti",
+      "capital": "Port-au-Prince",
+      "continent": "North America",
+      "iso3": "HTI",
+      "adjacent": ["DOM"],
+      "isIsland": true
+    },
+    "DOM": {
+      "name": "Dominican Republic",
+      "capital": "Santo Domingo",
+      "continent": "North America",
+      "iso3": "DOM",
+      "adjacent": ["HTI"],
+      "isIsland": true
+    },
+    "BHS": {
+      "name": "Bahamas",
+      "capital": "Nassau",
+      "continent": "North America",
+      "iso3": "BHS",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "TTO": {
+      "name": "Trinidad and Tobago",
+      "capital": "Port of Spain",
+      "continent": "North America",
+      "iso3": "TTO",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "BRB": {
+      "name": "Barbados",
+      "capital": "Bridgetown",
+      "continent": "North America",
+      "iso3": "BRB",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "LCA": {
+      "name": "Saint Lucia",
+      "capital": "Castries",
+      "continent": "North America",
+      "iso3": "LCA",
+      "adjacent": ["VCT"],
+      "isIsland": true
+    },
+    "VCT": {
+      "name": "Saint Vincent and the Grenadines",
+      "capital": "Kingstown",
+      "continent": "North America",
+      "iso3": "VCT",
+      "adjacent": ["LCA"],
+      "isIsland": true
+    },
+    "GRD": {
+      "name": "Grenada",
+      "capital": "Saint George's",
+      "continent": "North America",
+      "iso3": "GRD",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "ATG": {
+      "name": "Antigua and Barbuda",
+      "capital": "Saint John's",
+      "continent": "North America",
+      "iso3": "ATG",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "DMA": {
+      "name": "Dominica",
+      "capital": "Roseau",
+      "continent": "North America",
+      "iso3": "DMA",
+      "adjacent": [],
+      "isIsland": true
+    },
+    "KNA": {
+      "name": "Saint Kitts and Nevis",
+      "capital": "Basseterre",
+      "continent": "North America",
+      "iso3": "KNA",
+      "adjacent": [],
+      "isIsland": true
+    }
+  }
+}
