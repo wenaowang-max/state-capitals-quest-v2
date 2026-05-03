@@ -1094,8 +1094,7 @@
       "continent": "Asia",
       "iso3": "ISR",
       "adjacent": ["EGY", "JOR", "PSE", "LBN", "SYR"],
-      "isIsland": false,
-      "note": "Jerusalem is the capital Israel uses. Different countries have different opinions about this, and it is one of the most debated topics in world geography."
+      "isIsland": false
     },
     "PSE": {
       "name": "Palestine",
