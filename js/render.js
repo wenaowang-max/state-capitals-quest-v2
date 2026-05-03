@@ -43,6 +43,37 @@ const TOAST_SLIDE_MS   = 250;
 const PLANE_PATH_D = 'M0,-8 L5,4 L1,2 L0,8 L-1,2 L-5,4 Z';
 
 // ---------------------------------------------------------------------------
+// Timeout safety net for animation Promises
+// ---------------------------------------------------------------------------
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve) => {
+    let resolved = false;
+    const timer = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        console.warn(`[Renderer] Timeout (${ms}ms) waiting for ${label}; force-resolving.`);
+        resolve();
+      }
+    }, ms);
+    promise.then(() => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        resolve();
+      }
+    }).catch((err) => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timer);
+        console.warn(`[Renderer] ${label} rejected:`, err);
+        resolve();
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Easing helpers
 // ---------------------------------------------------------------------------
 
@@ -145,6 +176,10 @@ export class Renderer {
     this._currentViewBox = { ...this._originalViewBox };
     this._zoomAnimId = null;
     this._zoomResolve = null; // resolve callback for the current _animateViewBox Promise
+
+    // Character size in SVG units; scaled to viewBox at all zoom levels.
+    this._charSize = 32;
+    this._applyCharSize();
   }
 
   // ---------------------------------------------------------------------------
@@ -223,8 +258,42 @@ export class Renderer {
     this._avatarName = name;
     const href = `assets/characters/${name}.svg`;
     this._characterImg.setAttribute('href', href);
-    this._characterImg.setAttribute('width', '32');
-    this._characterImg.setAttribute('height', '32');
+    this._applyCharSize();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Character size helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Computes character size based on the current viewBox diagonal.
+   * Target: ~5% of diagonal, clamped to [2, 32] SVG units.
+   * At full world zoom (~960x600) this yields ~55 units clamped to 32 (normal).
+   * At Iceland zoom (~30x30) this yields ~2 units clamped to 2 (tiny but visible).
+   */
+  _computeCharSize() {
+    const vbW = this._currentViewBox.width;
+    const vbH = this._currentViewBox.height;
+    const diagonal = Math.sqrt(vbW * vbW + vbH * vbH);
+    const target = diagonal * 0.05;
+    return Math.max(2, Math.min(32, target));
+  }
+
+  /**
+   * Recomputes character size from the current viewBox and applies it to the
+   * character image element. Also re-places the character at its current node
+   * so it stays centered after a zoom change.
+   */
+  _applyCharSize() {
+    const size = this._computeCharSize();
+    this._charSize = size;
+    this._characterImg.setAttribute('width', String(size));
+    this._characterImg.setAttribute('height', String(size));
+    // Re-center on current node if engine is available.
+    if (this._engine) {
+      const currentNode = this._engine.getCurrentNode();
+      if (currentNode) this._placeCharacterAt(currentNode);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -458,9 +527,9 @@ export class Renderer {
     const centroid = this._getCentroid(nodeId);
     if (!centroid) return;
     const { cx, cy } = centroid;
-    // Center the 32x32 image on the centroid.
-    this._characterImg.setAttribute('x', String(cx - 16));
-    this._characterImg.setAttribute('y', String(cy - 16));
+    const half = this._charSize / 2;
+    this._characterImg.setAttribute('x', String(cx - half));
+    this._characterImg.setAttribute('y', String(cy - half));
     this._characterImg.removeAttribute('transform');
   }
 
@@ -475,6 +544,14 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   walkCharacterTo(fromId, toId) {
+    return withTimeout(
+      this._walkCharacterToImpl(fromId, toId),
+      WALK_DURATION_MS * 2 + 500,
+      `walkCharacterTo(${fromId}->${toId})`
+    );
+  }
+
+  _walkCharacterToImpl(fromId, toId) {
     return new Promise((resolve) => {
       const from = this._getCentroid(fromId);
       const to   = this._getCentroid(toId);
@@ -484,10 +561,11 @@ export class Renderer {
         return resolve();
       }
 
-      const startX = from.cx - 16;
-      const startY = from.cy - 16;
-      const endX   = to.cx - 16;
-      const endY   = to.cy - 16;
+      const half = this._charSize / 2;
+      const startX = from.cx - half;
+      const startY = from.cy - half;
+      const endX   = to.cx - half;
+      const endY   = to.cy - half;
 
       const startTime = performance.now();
       this._characterImg.classList.add('character-walking');
@@ -524,6 +602,14 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   flyCharacterTo(fromId, toId) {
+    return withTimeout(
+      this._flyCharacterToImpl(fromId, toId),
+      FLY_DURATION_MS * 2 + 500,
+      `flyCharacterTo(${fromId}->${toId})`
+    );
+  }
+
+  _flyCharacterToImpl(fromId, toId) {
     return new Promise((resolve) => {
       const from = this._getCentroid(fromId);
       const to   = this._getCentroid(toId);
@@ -606,6 +692,15 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   showBanner(text) {
+    const totalMs = BANNER_HOLD_MS + BANNER_SLIDE_MS * 2;
+    return withTimeout(
+      this._showBannerImpl(text),
+      totalMs * 2 + 500,
+      `showBanner("${text}")`
+    );
+  }
+
+  _showBannerImpl(text) {
     return new Promise((resolve) => {
       const banner = document.createElement('div');
       banner.className = 'banner';
@@ -674,6 +769,14 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   showStarEarned(countryName) {
+    return withTimeout(
+      this._showStarEarnedImpl(countryName),
+      (STAR_HOLD_MS + 400) * 2 + 500,
+      `showStarEarned("${countryName}")`
+    );
+  }
+
+  _showStarEarnedImpl(countryName) {
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.className = 'star-overlay';
@@ -762,6 +865,14 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   _animateViewBox(target, durationMs) {
+    return withTimeout(
+      this._animateViewBoxImpl(target, durationMs),
+      durationMs * 2 + 500,
+      `_animateViewBox`
+    );
+  }
+
+  _animateViewBoxImpl(target, durationMs) {
     // Cancel any in-flight animation and resolve its promise immediately so
     // any awaiter is unblocked before we start the new animation.
     if (this._zoomAnimId) {
@@ -799,6 +910,8 @@ export class Renderer {
         } else {
           this._zoomAnimId = null;
           this._zoomResolve = null;
+          // Rescale character to fit new viewBox.
+          this._applyCharSize();
           resolve();
         }
       };

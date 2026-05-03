@@ -9,6 +9,14 @@
  * No external dependencies. ES module syntax. No em-dashes.
  */
 
+// Global error handlers for visibility into silent failures.
+window.addEventListener('error', (e) => {
+  console.error('[uncaught]', e.message, e.error);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('[unhandled rejection]', e.reason);
+});
+
 import { WalkEngine }                     from './walk-engine.js';
 import { generateQuestion, checkAnswer }  from './quiz.js';
 import { Renderer }                       from './render.js';
