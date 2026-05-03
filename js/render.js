@@ -27,10 +27,7 @@ const COLOR_FAILED      = '#ef4444'; // red: answered incorrectly
 const US_INLINE_THRESHOLD    = 60;   // bbox.width >= this -> label inside state
 const WORLD_INLINE_THRESHOLD = 30;   // min(bbox.w, bbox.h) >= this -> label inside
 
-// Leader-line column offsets (appended right of the extended map viewBox).
-// The viewBox is widened at runtime to accommodate these columns.
-const US_LEADER_COL_X        = 1000; // inside extended US viewBox (0 0 1200 600)
-const WORLD_LEADER_COL_X     = 1050; // inside extended world viewBox (+250px right)
+// (Leader-line columns are now rendered as HTML elements over the map, not SVG.)
 
 const WALK_DURATION_MS = 600;
 const FLY_DURATION_MS  = 1200;
@@ -106,16 +103,8 @@ export class Renderer {
     this._mode = dataset.mode === 'us' ? 'us' : 'world';
     this._onNodeClick = onNodeClick || null;
 
-    // Pre-compute the original viewBox, then extend right to make room for the
-    // leader-line label column (which sits outside the map's native width).
-    const rawViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
-    const rightPadding = this._mode === 'us' ? 240 : 250;
-    this._originalViewBox = {
-      ...rawViewBox,
-      width: rawViewBox.width + rightPadding,
-    };
-    // Apply immediately so labels are never clipped.
-    svgElement.setAttribute('viewBox', formatViewBox(this._originalViewBox));
+    // Store the native viewBox unchanged (no extension needed: labels are HTML).
+    this._originalViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
 
     // Dot radius depends on mode.
     this._dotRadius = this._mode === 'us' ? DOT_RADIUS_US : DOT_RADIUS_WORLD;
@@ -135,6 +124,15 @@ export class Renderer {
     this._svg.appendChild(this._textLayer);
     this._svg.appendChild(this._charLayer);
 
+    // Create HTML label overlay as a sibling of the SVG inside #map-container.
+    // This floats over the right side of the map without affecting the SVG viewBox.
+    this._labelOverlay = document.createElement('div');
+    this._labelOverlay.className = 'label-overlay';
+    const mapContainer = svgElement.parentElement;
+    if (mapContainer) {
+      mapContainer.appendChild(this._labelOverlay);
+    }
+
     // Move characterImg into the character layer so it renders on top.
     if (characterImg.parentNode !== this._charLayer) {
       this._charLayer.appendChild(characterImg);
@@ -146,6 +144,7 @@ export class Renderer {
     // Zoom animation tracking.
     this._currentViewBox = { ...this._originalViewBox };
     this._zoomAnimId = null;
+    this._zoomResolve = null; // resolve callback for the current _animateViewBox Promise
   }
 
   // ---------------------------------------------------------------------------
@@ -238,17 +237,19 @@ export class Renderer {
    * the currentNode's centroid.
    */
   paintNodeStates() {
-    // Clear dot and text layers.
+    // Clear dot layer, text layer, and HTML label overlay.
     while (this._dotLayer.firstChild)  this._dotLayer.removeChild(this._dotLayer.firstChild);
     while (this._textLayer.firstChild) this._textLayer.removeChild(this._textLayer.firstChild);
+    if (this._labelOverlay) {
+      while (this._labelOverlay.firstChild) this._labelOverlay.removeChild(this._labelOverlay.firstChild);
+    }
 
     const nodes = this._dataset.nodes;
     const currentNode = this._engine.getCurrentNode();
     const adventure = this._engine.getAdventure();
 
-    // Collect small-state labels for leader-line column.
-    const leaderItems = []; // { nodeId, cx, cy, name, capital }
-    let leaderColY = null;  // computed after we know the viewBox
+    // Collect small-state labels for the HTML leader column.
+    const leaderItems = []; // { nodeId, cx, cy, nodeData }
 
     for (const nodeId of Object.keys(nodes)) {
       const centroid = this._getCentroid(nodeId);
@@ -365,45 +366,20 @@ export class Renderer {
   }
 
   /**
-   * Render a column of leader-line labels for small states/countries.
-   * Wraps into a second column if the items exceed the viewBox height.
+   * Render a column of leader labels for small states/countries as HTML divs
+   * positioned over the right portion of the map container.
+   * HTML labels don't need to be inside the SVG viewBox, so the map stays
+   * at its native size.
    * @param {Array<{nodeId, cx, cy, nodeData}>} items
    */
   _renderLeaderColumn(items) {
-    const colX = this._mode === 'us' ? US_LEADER_COL_X : WORLD_LEADER_COL_X;
-    const rowH  = 18;  // px per entry in viewBox units
-    const startY = 24;
-    const maxH   = this._originalViewBox.height - startY - 10;
-    const maxRows = Math.max(1, Math.floor(maxH / rowH));
-    // Second column is offset to the right of the first.
-    const col2X  = colX + 120;
-
-    items.forEach((item, i) => {
-      const col = Math.floor(i / maxRows);
-      const row = i % maxRows;
-      const xBase = col === 0 ? colX : col2X;
-      const labelY = startY + row * rowH;
-
-      // Leader line only for first column (second column lines get messy).
-      if (col === 0) {
-        const line = svgEl('path', {
-          class: 'leader-line',
-          d: `M${item.cx},${item.cy} C${xBase - 20},${item.cy} ${xBase - 20},${labelY} ${xBase},${labelY}`,
-        });
-        this._textLayer.appendChild(line);
-      }
-
-      // Label text: "State - Capital".
-      const label = svgEl('text', {
-        x: String(xBase + 3),
-        y: String(labelY + 3),
-        class: 'state-name',
-        'text-anchor': 'start',
-        'font-size': '8',
-      });
-      label.textContent = `${item.nodeData.name} - ${item.nodeData.capital}`;
-      this._textLayer.appendChild(label);
-    });
+    if (!this._labelOverlay) return;
+    for (const item of items) {
+      const div = document.createElement('div');
+      div.className = 'leader-label';
+      div.textContent = `${item.nodeData.name}: ${item.nodeData.capital}`;
+      this._labelOverlay.appendChild(div);
+    }
   }
 
   /**
@@ -786,12 +762,20 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   _animateViewBox(target, durationMs) {
+    // Cancel any in-flight animation and resolve its promise immediately so
+    // any awaiter is unblocked before we start the new animation.
     if (this._zoomAnimId) {
       cancelAnimationFrame(this._zoomAnimId);
       this._zoomAnimId = null;
     }
+    if (this._zoomResolve) {
+      const prevResolve = this._zoomResolve;
+      this._zoomResolve = null;
+      prevResolve(); // unblock the previous awaiter
+    }
 
     return new Promise((resolve) => {
+      this._zoomResolve = resolve;
       const from = { ...this._currentViewBox };
       const startTime = performance.now();
 
@@ -814,6 +798,7 @@ export class Renderer {
           this._zoomAnimId = requestAnimationFrame(tick);
         } else {
           this._zoomAnimId = null;
+          this._zoomResolve = null;
           resolve();
         }
       };

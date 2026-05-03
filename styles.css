@@ -24,14 +24,44 @@ main {
 #map-container {
     position: relative;
     width: 100%;
-    max-width: 960px;
-    margin: 0 auto;
+    /* No max-width: map fills available play-surface width */
+    margin: 0;
 }
 
 #map-container svg {
     width: 100%;
     height: auto;
     display: block;
+}
+
+/* HTML label overlay: floats over the right portion of the map area */
+.label-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 25%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 4px 4px 4px 0;
+    overflow: hidden;
+}
+
+.leader-label {
+    font-size: 11px;
+    color: #1f2937;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 2px 6px;
+    margin: 1px 0;
+    border-radius: 3px;
+    border-left: 2px solid #22c55e;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
 }
 
 /* ---------------------------------------------------------------------------

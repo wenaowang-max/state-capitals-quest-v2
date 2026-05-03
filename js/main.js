@@ -403,6 +403,7 @@ function flashButton(el, cls, ms) {
 async function handleAnswer(answer, sourceEl) {
   const correct = checkAnswer(answer, currentQuestion.correctAnswer, currentDifficulty);
   const targetNodeId = quizNodeId; // capture before any async ops
+  console.log('[hA] start', { prevId: targetNodeId, currentMode, currentAdventure });
 
   if (correct) {
     // Flash green for ~300ms, then close.
@@ -416,6 +417,7 @@ async function handleAnswer(answer, sourceEl) {
 
     const prevId = targetNodeId;
     const result = engine.markRightAndAdvance(prevId);
+    console.log('[hA] result:', result);
 
     if (!result) {
       console.warn('main.js handleAnswer: markRightAndAdvance returned null/undefined for', prevId);
@@ -461,20 +463,26 @@ async function handleAnswer(answer, sourceEl) {
     if (animTo && animTo !== prevId) {
       if (currentMode === 'world' && currentAdventure === 'sequential') {
         // World mode: zoom-out first so the plane traversal is visible on the globe.
+        console.log('[hA] zoomOut start');
         await renderer.zoomOutToGlobe();
+        console.log('[hA] zoomOut done');
 
         const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, animTo);
+        console.log('[hA] fly start', { from: prevId, to: animTo, shouldFly });
         if (shouldFly) {
           await renderer.flyCharacterTo(prevId, animTo);
         } else {
           await renderer.walkCharacterTo(prevId, animTo);
         }
+        console.log('[hA] fly done');
 
         // Verify animTo is valid before zooming in.
         if (!engine.getNodeData(animTo)) {
           console.warn('main.js handleAnswer: animTo node data missing for', animTo, '- skipping zoomToCountry');
         } else {
+          console.log('[hA] zoomIn start to', animTo);
           await renderer.zoomToCountry(animTo);
+          console.log('[hA] zoomIn done');
         }
       } else {
         // US mode: walk/fly, then repaint.
@@ -496,6 +504,7 @@ async function handleAnswer(answer, sourceEl) {
     }
 
     // Big star celebration: only for major milestones.
+    console.log('[hA] starEarned check', result.starEarned);
     if (currentMode === 'us' && result.allDone) {
       // US: all 52 states green.
       await renderer.showStarEarned('the United States');
@@ -517,6 +526,7 @@ async function handleAnswer(answer, sourceEl) {
     // Next quiz (only in sequential mode; free mode player clicks the next dot).
     if (currentAdventure === 'sequential') {
       const nextFrontier = engine.getFrontierNode();
+      console.log('[hA] presenting next quiz for', nextFrontier);
       if (!nextFrontier) {
         console.warn('main.js handleAnswer: getFrontierNode returned null/undefined after advance');
       } else {
