@@ -43,9 +43,39 @@ main {
     cursor: default;
 }
 
+.dot-layer .dot.clickable {
+    cursor: pointer;
+}
+
 .dot-layer .chain-decoration {
     fill: #6b7280;
     opacity: 0.85;
+    pointer-events: none;
+}
+
+/* Capital text overlay (shown on green/passed dots) */
+.text-layer text {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    fill: #374151;
+    pointer-events: none;
+    user-select: none;
+}
+
+.text-layer .state-name {
+    font-weight: 700;
+    font-size: 9px;
+}
+
+.text-layer .state-capital {
+    font-weight: 400;
+    font-size: 8px;
+    fill: #4b5563;
+}
+
+.text-layer .leader-line {
+    stroke: #9ca3af;
+    stroke-width: 0.5;
+    fill: none;
     pointer-events: none;
 }
 
@@ -166,6 +196,7 @@ main {
    --------------------------------------------------------------------------- */
 
 #mode-picker,
+#adventure-picker,
 #avatar-picker,
 #play-surface,
 #level2-stub {
@@ -191,6 +222,17 @@ main {
     padding: 40px 20px;
     text-align: center;
     background: linear-gradient(160deg, #fffde7 0%, #fff9c4 100%);
+}
+
+#adventure-picker.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    text-align: center;
+    background: linear-gradient(160deg, #eff6ff 0%, #dbeafe 100%);
 }
 
 #avatar-picker.active {
@@ -284,6 +326,109 @@ main {
 .mode-sub {
     font-size: 0.9rem;
     color: #6b7280;
+}
+
+/* ---------------------------------------------------------------------------
+   Adventure picker
+   --------------------------------------------------------------------------- */
+
+#adventure-picker h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.adventure-tagline {
+    font-size: 1.1rem;
+    color: #4b5563;
+    margin-bottom: 32px;
+}
+
+.adventure-button-group {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.adventure-button {
+    background: #fff;
+    border: 2px solid #3b82f6;
+    border-radius: 16px;
+    padding: 32px 40px;
+    min-width: 220px;
+    max-width: 300px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+    transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.adventure-button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 28px rgba(59, 130, 246, 0.28);
+    background: #eff6ff;
+}
+
+.adventure-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15);
+}
+
+.adventure-emoji {
+    font-size: 3rem;
+    line-height: 1;
+    margin-bottom: 12px;
+}
+
+.adventure-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.adventure-sub {
+    font-size: 0.88rem;
+    color: #6b7280;
+    line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------------------
+   Switch Mode button on play screen
+   --------------------------------------------------------------------------- */
+
+#switch-mode-btn-play {
+    display: none;
+}
+
+#play-surface.active #switch-mode-btn-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1.5px solid #d1d5db;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #4b5563;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 900;
+    backdrop-filter: blur(4px);
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    white-space: nowrap;
+}
+
+#switch-mode-btn-play:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+    color: #1f2937;
 }
 
 /* ---------------------------------------------------------------------------
@@ -519,7 +664,27 @@ main {
 }
 
 /* ---------------------------------------------------------------------------
-   Shake animation (wrong answer)
+   Quiz answer flash: correct (green) and incorrect (red)
+   --------------------------------------------------------------------------- */
+
+.choice.correct,
+.submit.correct {
+    background: #22c55e !important;
+    border-color: #16a34a !important;
+    color: #fff !important;
+    transition: background 100ms ease !important;
+}
+
+.choice.incorrect,
+.submit.incorrect {
+    background: #ef4444 !important;
+    border-color: #dc2626 !important;
+    color: #fff !important;
+    transition: background 100ms ease !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Shake animation (wrong answer - kept for potential future use)
    --------------------------------------------------------------------------- */
 
 @keyframes shake {
@@ -651,6 +816,15 @@ main {
         gap: 14px;
     }
 
+    .adventure-button {
+        min-width: 160px;
+        padding: 24px 20px;
+    }
+
+    .adventure-button-group {
+        gap: 14px;
+    }
+
     .avatar-grid {
         gap: 12px;
     }
@@ -668,6 +842,13 @@ main {
 
     .difficulty-label {
         display: none;
+    }
+
+    #play-surface.active #switch-mode-btn-play {
+        top: 8px;
+        left: 8px;
+        font-size: 0.75rem;
+        padding: 6px 10px;
     }
 
     #quiz-panel {

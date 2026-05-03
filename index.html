@@ -30,6 +30,26 @@
         </section>
 
         <!-- ================================================================
+             ADVENTURE PICKER SCREEN
+             ================================================================ -->
+        <section id="adventure-picker">
+            <h2>How do you want to explore?</h2>
+            <p class="adventure-tagline">Choose your adventure style:</p>
+            <div class="adventure-button-group">
+                <button class="adventure-button" data-adventure="sequential">
+                    <div class="adventure-emoji">&#128694;</div>
+                    <div class="adventure-title">Sequential Quest</div>
+                    <div class="adventure-sub">Walk the states in order, one at a time. Unlock as you go.</div>
+                </button>
+                <button class="adventure-button" data-adventure="free">
+                    <div class="adventure-emoji">&#128506;</div>
+                    <div class="adventure-title">Free Explorer</div>
+                    <div class="adventure-sub">All states unlocked from the start. Click anywhere to explore.</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================================================================
              AVATAR PICKER SCREEN
              ================================================================ -->
         <section id="avatar-picker">
@@ -69,6 +89,8 @@
                 <button class="difficulty-button" data-difficulty="medium">Medium</button>
                 <button class="difficulty-button" data-difficulty="hard">Hard</button>
             </div>
+
+            <button id="switch-mode-btn-play" title="Switch game mode">&#9881; Switch Mode</button>
 
             <div id="quiz-panel">
                 <div id="quiz-prompt"></div>

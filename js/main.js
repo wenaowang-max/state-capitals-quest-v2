@@ -1,35 +1,41 @@
 /**
  * main.js - Game orchestrator for State Capitals Quest v2.
  *
- * Manages the full game flow: mode picker -> avatar picker -> play screen ->
- * quiz loop -> level 2 stub. Coordinates WalkEngine, Renderer, quiz logic,
- * and save/restore.
+ * Manages the full game flow:
+ *   mode picker -> adventure picker -> avatar picker -> play screen -> quiz loop -> level 2 stub.
+ *
+ * Coordinates WalkEngine, Renderer, quiz logic, and save/restore.
  *
  * No external dependencies. ES module syntax. No em-dashes.
  */
 
-import { WalkEngine } from './walk-engine.js';
-import { generateQuestion, checkAnswer } from './quiz.js';
-import { Renderer } from './render.js';
-import { readSave, writeSave, clearSave } from './save.js';
+import { WalkEngine }                     from './walk-engine.js';
+import { generateQuestion, checkAnswer }  from './quiz.js';
+import { Renderer }                       from './render.js';
+import { readSave, writeSave, clearSave, readPrefs, writePrefs } from './save.js';
 
 // ---------------------------------------------------------------------------
 // Module-scope game state (single-page app)
 // ---------------------------------------------------------------------------
 
-let renderer = null;
-let engine = null;
-let dataset = null;
-let currentMode = null;        // 'us' | 'world'
+let renderer      = null;
+let engine        = null;
+let dataset       = null;
+let currentMode      = null;   // 'us' | 'world'
+let currentAdventure = null;   // 'sequential' | 'free'
 let currentCharacter = null;   // 'boy' | 'girl' | 'dog' | 'robot'
 let currentDifficulty = 'easy';
-let currentQuestion = null;    // generated question for the active node
+let currentQuestion   = null;  // generated question for the active node
+
+// Quiz target tracks which node the quiz is currently about.
+// May differ from engine.getCurrentNode() during click-to-revisit.
+let quizNodeId = null;
 
 // ---------------------------------------------------------------------------
 // Screen management
 // ---------------------------------------------------------------------------
 
-const SCREENS = ['mode-picker', 'avatar-picker', 'play-surface', 'level2-stub'];
+const SCREENS = ['mode-picker', 'adventure-picker', 'avatar-picker', 'play-surface', 'level2-stub'];
 
 function showScreen(id) {
   for (const s of SCREENS) {
@@ -53,10 +59,7 @@ function setupDifficultyBar() {
     btn.addEventListener('click', () => {
       currentDifficulty = btn.dataset.difficulty;
       updateDifficultyButtonStates();
-      // Persist. Current question keeps its format; next quiz picks up the new difficulty.
-      const save = readSave() || {};
-      save.difficulty = currentDifficulty;
-      writeSave(save);
+      persistSave();
     });
   });
 }
@@ -69,6 +72,21 @@ function setupModePicker() {
   document.querySelectorAll('#mode-picker .mode-button').forEach(btn => {
     btn.addEventListener('click', () => {
       currentMode = btn.dataset.mode;
+      writePrefs({ lastMode: currentMode });
+      showScreen('adventure-picker');
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Adventure picker
+// ---------------------------------------------------------------------------
+
+function setupAdventurePicker() {
+  document.querySelectorAll('#adventure-picker .adventure-button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentAdventure = btn.dataset.adventure;
+      writePrefs({ lastAdventure: currentAdventure });
       showScreen('avatar-picker');
     });
   });
@@ -82,9 +100,34 @@ function setupAvatarPicker() {
   document.querySelectorAll('#avatar-picker .avatar-card').forEach(btn => {
     btn.addEventListener('click', async () => {
       currentCharacter = btn.dataset.avatar;
-      writeSave({ mode: currentMode, character: currentCharacter, difficulty: currentDifficulty });
-      await startGame(null);
+      writePrefs({ lastCharacter: currentCharacter });
+      // Check if there's an existing save for this mode to resume.
+      const existing = readSave(currentMode);
+      if (existing && existing.currentNode && (Array.isArray(existing.passedNodes) || Array.isArray(existing.completedNodes))) {
+        await startGame(existing);
+      } else {
+        await startGame(null);
+      }
     });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Switch Mode button on play screen
+// ---------------------------------------------------------------------------
+
+function setupSwitchModeButton() {
+  const btn = document.getElementById('switch-mode-btn-play');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    // Save current state before leaving.
+    persistSave();
+    // Return to mode picker. Preserve both saves.
+    renderer = null;
+    engine = null;
+    dataset = null;
+    quizNodeId = null;
+    showScreen('mode-picker');
   });
 }
 
@@ -94,11 +137,11 @@ function setupAvatarPicker() {
 
 function setupLevel2Stub() {
   document.getElementById('play-again-btn').addEventListener('click', () => {
-    clearSave();
+    clearSave(currentMode);
     location.reload();
   });
   document.getElementById('switch-mode-btn').addEventListener('click', () => {
-    clearSave();
+    // Don't clear saves; just reload to mode picker.
     location.reload();
   });
 }
@@ -128,39 +171,45 @@ async function startGame(restoreSave) {
   const svgEl = mapContainer.querySelector('svg');
 
   // Add a character <image> element directly inside the SVG.
-  // Renderer will move it into its character layer.
   const characterImg = document.createElementNS('http://www.w3.org/2000/svg', 'image');
   characterImg.setAttribute('class', 'character');
   characterImg.setAttribute('width', '32');
   characterImg.setAttribute('height', '32');
   svgEl.appendChild(characterImg);
 
-  // Instantiate engine + optional restore.
-  engine = new WalkEngine(dataset);
-  if (
-    restoreSave &&
-    restoreSave.currentNode &&
-    Array.isArray(restoreSave.completedNodes) &&
-    restoreSave.completedNodes.length > 0
-  ) {
+  // Determine adventure type: from restore save, else currentAdventure, else 'sequential'.
+  const adventure = (restoreSave && restoreSave.adventure) || currentAdventure || 'sequential';
+  currentAdventure = adventure;
+
+  // Instantiate engine.
+  engine = new WalkEngine(dataset, { adventure });
+
+  if (restoreSave && restoreSave.currentNode) {
     try {
-      engine.loadFromSave({
-        mode: restoreSave.mode,
-        currentNode: restoreSave.currentNode,
-        completedNodes: restoreSave.completedNodes,
-        starsEarned: restoreSave.starsEarned || [],
-      });
+      engine.loadFromSave(restoreSave);
     } catch (err) {
       console.warn('main.js: loadFromSave failed, starting fresh.', err);
     }
   }
 
-  // Instantiate renderer.
+  // Set character from save if not yet chosen on this session.
+  if (!currentCharacter && restoreSave && restoreSave.character) {
+    currentCharacter = restoreSave.character;
+  }
+  if (!currentCharacter) currentCharacter = 'boy'; // fallback
+
+  // Set difficulty from save or default.
+  if (restoreSave && restoreSave.difficulty) {
+    currentDifficulty = restoreSave.difficulty;
+  }
+
+  // Instantiate renderer, passing dot-click handler.
   renderer = new Renderer({
     svgElement: svgEl,
     characterImg,
     dataset,
     walkEngine: engine,
+    onNodeClick: handleDotClick,
   });
 
   renderer.setCharacterAvatar(currentCharacter);
@@ -173,18 +222,101 @@ async function startGame(restoreSave) {
 
   updateDifficultyButtonStates();
 
-  presentQuiz();
+  // Present quiz for the current frontier node.
+  presentQuiz(engine.getCurrentNode());
+}
+
+// ---------------------------------------------------------------------------
+// Dot click handler (click-to-revisit or free-roam click)
+// ---------------------------------------------------------------------------
+
+/**
+ * Called when a clickable dot is clicked.
+ * In sequential mode: character navigates to the clicked node, then quiz opens.
+ * In free mode: same behavior.
+ * @param {string} nodeId
+ */
+async function handleDotClick(nodeId) {
+  // Ignore clicks while quiz is open.
+  if (document.getElementById('quiz-panel').classList.contains('active')) return;
+
+  const fromNode = engine.getCurrentNode();
+  if (nodeId === fromNode) {
+    // Already there; just open the quiz.
+    presentQuiz(nodeId);
+    return;
+  }
+
+  // Detect plane hop for the direct click navigation.
+  // Use dataset transitions if world mode; otherwise treat as walk (no engine hop logic needed).
+  // We animate based on node positions.
+  const state = engine.getNodeState(nodeId);
+  if (state === 'locked') return; // should not happen (lock check in renderer)
+
+  // Update engine's current index to point at nodeId for accurate placeCharacterAt.
+  // We do a manual position update without calling markRight/Wrong.
+  // The engine's _currentIndex won't be updated here; we just navigate visually
+  // and present the quiz. The answer handler will update engine state.
+
+  // Animate character to clicked node.
+  const prevRegion = engine.getRegionForNode(fromNode);
+  const nextRegion = engine.getRegionForNode(nodeId);
+
+  // Determine if we should fly (island/transition logic).
+  // Approximate: use the same plane-hop detection as the engine internals.
+  const shouldFly = _detectPlaneHopForNav(fromNode, nodeId);
+
+  if (shouldFly) {
+    await renderer.flyCharacterTo(fromNode, nodeId);
+  } else {
+    await renderer.walkCharacterTo(fromNode, nodeId);
+  }
+
+  presentQuiz(nodeId);
+}
+
+/**
+ * Approximate plane-hop detection for navigation (dot clicks).
+ * Mirrors WalkEngine._detectPlaneHop but accessible from main.js.
+ */
+function _detectPlaneHopForNav(fromId, toId) {
+  if (!dataset) return false;
+  const mode = dataset.mode === 'us' ? 'us' : 'world';
+
+  if (mode === 'world' && dataset.transitions) {
+    const key = `${fromId}->${toId}`;
+    if (dataset.transitions[key] === 'fly') return true;
+    // Also check reverse (for revisit hops).
+    const revKey = `${toId}->${fromId}`;
+    if (dataset.transitions[revKey] === 'fly') return true;
+    // If neither recorded, check distance heuristic.
+    return false;
+  }
+
+  // US mode: fly if either is an island and they aren't mutually adjacent.
+  const fromNode = dataset.nodes[fromId];
+  const toNode   = dataset.nodes[toId];
+  if (!fromNode || !toNode) return false;
+  if (!fromNode.isIsland && !toNode.isIsland) return false;
+
+  const fromAdj = Array.isArray(fromNode.adjacent) ? fromNode.adjacent : [];
+  const toAdj   = Array.isArray(toNode.adjacent)   ? toNode.adjacent   : [];
+  return !(fromAdj.includes(toId) && toAdj.includes(fromId));
 }
 
 // ---------------------------------------------------------------------------
 // Quiz: generation, rendering, answer handling
 // ---------------------------------------------------------------------------
 
-function presentQuiz() {
-  const currentNodeId = engine.getCurrentNode();
-  const nodeData = engine.getNodeData(currentNodeId);
+/**
+ * Present a quiz for a specific node.
+ * @param {string} nodeId
+ */
+function presentQuiz(nodeId) {
+  quizNodeId = nodeId;
+  const nodeData = engine.getNodeData(nodeId);
   if (!nodeData) {
-    console.warn('main.js: no node data for', currentNodeId);
+    console.warn('main.js: no node data for', nodeId);
     return;
   }
 
@@ -233,87 +365,163 @@ function renderQuizPanel(q) {
 
     opts.appendChild(input);
     opts.appendChild(submit);
-    // Small delay so the panel is visible before focus.
     setTimeout(() => input.focus(), 50);
   }
 
   document.getElementById('quiz-panel').classList.add('active');
 }
 
+/**
+ * Flash a button with a CSS class, then remove it.
+ * @param {Element} el
+ * @param {string} cls - 'correct' or 'incorrect'
+ * @param {number} ms - duration in ms
+ * @returns {Promise<void>}
+ */
+function flashButton(el, cls, ms) {
+  return new Promise(resolve => {
+    el.classList.add(cls);
+    setTimeout(() => {
+      el.classList.remove(cls);
+      resolve();
+    }, ms);
+  });
+}
+
+/**
+ * Handle an answer submission.
+ * New behavior:
+ *   - Correct: flash green, close panel, mark right, animate, repaint.
+ *   - Wrong:   flash red, close panel, mark wrong (node stays red), advance, animate.
+ *
+ * @param {string} answer - player's answer
+ * @param {Element} sourceEl - button that was clicked
+ */
 async function handleAnswer(answer, sourceEl) {
   const correct = checkAnswer(answer, currentQuestion.correctAnswer, currentDifficulty);
+  const targetNodeId = quizNodeId; // capture before any async ops
 
-  if (!correct) {
-    // Wrong: shake the element and show feedback. Stay on same question.
-    sourceEl.classList.add('shake');
-    document.getElementById('quiz-feedback').textContent = 'Try again!';
-    setTimeout(() => sourceEl.classList.remove('shake'), 500);
-    return;
-  }
+  if (correct) {
+    // Flash green for ~300ms, then close.
+    await flashButton(sourceEl, 'correct', 300);
+    closeQuizPanel();
 
-  // Correct: hide panel and proceed.
-  document.getElementById('quiz-panel').classList.remove('active');
-
-  // Remove highlight if medium mode.
-  if (currentQuestion.type === 'shape-mc') {
-    renderer.unhighlightNode(currentQuestion.shapeNodeId);
-  }
-
-  const prevId = engine.getCurrentNode();
-  const result = engine.completeCurrentNode();
-
-  // Persist save state.
-  persistSave();
-
-  // (a) Region/continent banner if changed.
-  if (result.regionChanged && result.newRegion) {
-    await renderer.showBanner(`You've reached ${result.newRegion}!`);
-  }
-
-  // (b) Animate character to next node.
-  if (result.nextNode) {
-    if (result.isPlaneHop) {
-      await renderer.flyCharacterTo(prevId, result.nextNode);
-    } else {
-      await renderer.walkCharacterTo(prevId, result.nextNode);
+    // Remove highlight if medium mode.
+    if (currentQuestion.type === 'shape-mc') {
+      renderer.unhighlightNode(currentQuestion.shapeNodeId);
     }
-  }
 
-  // (c) Update dot colors.
-  renderer.paintNodeStates();
+    const prevId = targetNodeId;
+    const result = engine.markRightAndAdvance(prevId);
 
-  // (d) World mode zoom transition.
-  if (currentMode === 'world' && result.nextNode) {
-    const prevCountry = dataset.nodes[prevId];
-    const nextCountry = dataset.nodes[result.nextNode];
-    // Only zoom if we're actually moving to a different country group.
-    // In world mode each node is its own country, so always zoom.
-    if (prevCountry && nextCountry) {
+    persistSave();
+
+    // Repaint dots (prevId turns green).
+    renderer.paintNodeStates();
+
+    // Region banner.
+    if (result.regionChanged && result.newRegion) {
+      await renderer.showBanner(`You've reached ${result.newRegion}!`);
+    }
+
+    // Determine where to animate character next.
+    let animTo = null;
+    if (currentAdventure === 'sequential') {
+      // Sequential: go to next frontier node (or frontier after revisit).
+      if (result.nextNode && result.nextNode !== prevId) {
+        animTo = result.nextNode;
+      } else if (result.nextNode === prevId) {
+        // Revisit returned frontier = same spot, no animation needed.
+        animTo = null;
+      } else if (!result.allDone) {
+        // nextNode might be null if we revisited a past node - go to actual frontier.
+        animTo = engine.getFrontierNode();
+      }
+    }
+    // Free mode: no auto-navigate; character stays where it is.
+
+    if (animTo && animTo !== prevId) {
+      const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, animTo);
+      if (shouldFly) {
+        await renderer.flyCharacterTo(prevId, animTo);
+      } else {
+        await renderer.walkCharacterTo(prevId, animTo);
+      }
+      renderer.paintNodeStates();
+    }
+
+    // World mode zoom transition (sequential).
+    if (currentMode === 'world' && currentAdventure === 'sequential' && result.nextNode) {
       await renderer.zoomOutToGlobe();
       await renderer.zoomToCountry(result.nextNode);
     }
-  }
 
-  // (e) Star celebration.
-  if (result.starEarned) {
-    let countryName;
-    if (result.starEarned === 'USA') {
-      countryName = 'the United States';
-    } else {
-      const node = dataset.nodes[result.starEarned];
-      countryName = node ? node.name : result.starEarned;
+    // Star celebration.
+    if (result.starEarned) {
+      let countryName;
+      if (result.starEarned === 'USA') {
+        countryName = 'the United States';
+      } else {
+        const node = dataset.nodes[result.starEarned];
+        countryName = node ? node.name : result.starEarned;
+      }
+      await renderer.showStarEarned(countryName);
     }
-    await renderer.showStarEarned(countryName);
-  }
 
-  // (f) All done: level 2 stub.
-  if (result.allDone) {
-    showLevel2Stub();
-    return;
-  }
+    // All done.
+    if (result.allDone) {
+      showLevel2Stub();
+      return;
+    }
 
-  // (g) Next quiz.
-  presentQuiz();
+    // Next quiz (only in sequential mode; free mode player clicks the next dot).
+    if (currentAdventure === 'sequential') {
+      const nextFrontier = engine.getFrontierNode();
+      if (nextFrontier) {
+        presentQuiz(nextFrontier);
+      }
+    }
+
+  } else {
+    // Wrong answer.
+    await flashButton(sourceEl, 'incorrect', 250);
+    closeQuizPanel();
+
+    // Remove highlight if medium mode.
+    if (currentQuestion.type === 'shape-mc') {
+      renderer.unhighlightNode(currentQuestion.shapeNodeId);
+    }
+
+    const prevId = targetNodeId;
+    const result = engine.markWrongAndAdvance(prevId);
+
+    persistSave();
+
+    // Repaint dots (prevId turns red).
+    renderer.paintNodeStates();
+
+    // Animate character to next node (sequential) or stay (free).
+    if (currentAdventure === 'sequential' && result.nextNode && result.nextNode !== prevId) {
+      const shouldFly = result.isPlaneHop || _detectPlaneHopForNav(prevId, result.nextNode);
+      if (shouldFly) {
+        await renderer.flyCharacterTo(prevId, result.nextNode);
+      } else {
+        await renderer.walkCharacterTo(prevId, result.nextNode);
+      }
+      renderer.paintNodeStates();
+    }
+
+    // Sequential: present the next quiz automatically.
+    if (currentAdventure === 'sequential' && result.nextNode && !result.allDone) {
+      presentQuiz(result.nextNode);
+    }
+    // Free mode: no auto-quiz; player clicks the next dot.
+  }
+}
+
+function closeQuizPanel() {
+  document.getElementById('quiz-panel').classList.remove('active');
+  document.getElementById('quiz-feedback').textContent = '';
 }
 
 // ---------------------------------------------------------------------------
@@ -321,9 +529,11 @@ async function handleAnswer(answer, sourceEl) {
 // ---------------------------------------------------------------------------
 
 function persistSave() {
+  if (!engine || !currentMode) return;
   const engineSave = engine.toSaveObj();
-  writeSave({
+  writeSave(currentMode, {
     mode: currentMode,
+    adventure: currentAdventure,
     character: currentCharacter,
     difficulty: currentDifficulty,
     ...engineSave,
@@ -336,20 +546,30 @@ function persistSave() {
 
 async function init() {
   setupModePicker();
+  setupAdventurePicker();
   setupAvatarPicker();
   setupDifficultyBar();
+  setupSwitchModeButton();
   setupLevel2Stub();
 
-  const save = readSave();
-  if (save && save.mode && save.character) {
-    // Resume from existing save.
-    currentMode = save.mode;
-    currentCharacter = save.character;
-    currentDifficulty = save.difficulty || 'easy';
-    await startGame(save);
-  } else {
-    showScreen('mode-picker');
+  // Check prefs to see if user had a previous session.
+  const prefs = readPrefs();
+
+  // Try to resume the last active mode (if any).
+  if (prefs.lastMode) {
+    const existingSave = readSave(prefs.lastMode);
+    if (existingSave && existingSave.currentNode && existingSave.character) {
+      // Resume directly.
+      currentMode      = existingSave.mode      || prefs.lastMode;
+      currentAdventure = existingSave.adventure  || prefs.lastAdventure || 'sequential';
+      currentCharacter = existingSave.character;
+      currentDifficulty = existingSave.difficulty || 'easy';
+      await startGame(existingSave);
+      return;
+    }
   }
+
+  showScreen('mode-picker');
 }
 
 init();

@@ -1,8 +1,13 @@
 /**
  * walk-engine.js - Node-state machine for State Capitals Quest v2.
  *
- * Tracks player position along the quiz path, completed nodes,
+ * Tracks player position along the quiz path, passed/failed nodes,
  * region transitions, plane hops, and star awards.
+ *
+ * Supports two adventure types:
+ *   'sequential' - Linear walk, one node at a time. Nodes behind current
+ *                  are locked until reached.
+ *   'free'       - All nodes unlocked from the start. Player clicks any node.
  *
  * Works with both us.json (mode:'us') and world.json (mode:'world').
  * No DOM access. No external dependencies.
@@ -11,8 +16,10 @@
 export class WalkEngine {
   /**
    * @param {object} dataset - Parsed JSON from data/us.json or data/world.json.
+   * @param {object} [options]
+   * @param {'sequential'|'free'} [options.adventure='sequential'] - Adventure type.
    */
-  constructor(dataset) {
+  constructor(dataset, options = {}) {
     if (!dataset || typeof dataset !== 'object') {
       throw new Error('WalkEngine: dataset must be an object.');
     }
@@ -34,6 +41,7 @@ export class WalkEngine {
     this._path = dataset.path;
     this._nodes = dataset.nodes;
     this._transitions = dataset.transitions || null;
+    this._adventure = options.adventure === 'free' ? 'free' : 'sequential';
 
     // Validate all path nodes exist in nodes map.
     for (const id of this._path) {
@@ -43,27 +51,58 @@ export class WalkEngine {
     }
 
     // Mutable state.
-    this._currentIndex = 0; // index into _path
-    this._completedSet = new Set();
+    this._currentIndex = 0; // index into _path (sequential frontier / last visited)
+    this._passedSet = new Set();   // nodes answered correctly
+    this._failedSet = new Set();   // nodes answered incorrectly (at least once)
     this._starsEarned = [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Adventure type
+  // ---------------------------------------------------------------------------
+
+  /** Returns 'sequential' or 'free'. */
+  getAdventure() {
+    return this._adventure;
   }
 
   // ---------------------------------------------------------------------------
   // Public API
   // ---------------------------------------------------------------------------
 
-  /** Returns the current node id (string). */
+  /** Returns the current node id (string). The frontier in sequential; last visited in free. */
   getCurrentNode() {
     return this._path[this._currentIndex];
   }
 
   /**
-   * Returns 'locked' | 'unlocked' | 'completed'.
-   * The currentNode is 'unlocked'. Completed nodes are 'completed'. Everything else 'locked'.
+   * Returns the node state:
+   *
+   * Sequential mode:
+   *   'locked'    - not yet reached (behind current index, not passed/failed)
+   *   'available' - the current frontier node (not yet attempted)
+   *   'passed'    - answered correctly
+   *   'failed'    - answered incorrectly (can retry)
+   *
+   * Free mode:
+   *   'available' - not yet attempted
+   *   'passed'    - answered correctly
+   *   'failed'    - answered incorrectly (can retry)
+   *   (never 'locked')
+   *
+   * @param {string} nodeId
+   * @returns {'locked'|'available'|'passed'|'failed'}
    */
   getNodeState(nodeId) {
-    if (this._completedSet.has(nodeId)) return 'completed';
-    if (nodeId === this.getCurrentNode()) return 'unlocked';
+    if (this._passedSet.has(nodeId)) return 'passed';
+    if (this._failedSet.has(nodeId)) return 'failed';
+
+    if (this._adventure === 'free') return 'available';
+
+    // Sequential: current frontier is 'available'; everything after is 'locked'.
+    if (nodeId === this.getCurrentNode()) return 'available';
+    const idx = this._path.indexOf(nodeId);
+    if (idx !== -1 && idx < this._currentIndex) return 'available'; // already visited but neither passed nor failed (shouldn't happen in normal flow)
     return 'locked';
   }
 
@@ -81,40 +120,116 @@ export class WalkEngine {
     return this._mode === 'us' ? node.region : node.continent;
   }
 
+  // ---------------------------------------------------------------------------
+  // Answer handlers
+  // ---------------------------------------------------------------------------
+
   /**
-   * Marks the currentNode as completed and advances to the next node.
+   * Mark the given node as correctly answered, advance the sequential frontier
+   * (if applicable), and return a result descriptor.
    *
-   * Returns:
-   *   prevNode      {string}       - the node we just completed
-   *   nextNode      {string|null}  - the next node, or null if game complete
-   *   regionChanged {boolean}      - true if next node's region differs from prev's
-   *   newRegion     {string|null}  - new region name if regionChanged, else null
-   *   isPlaneHop    {boolean}      - true if transition is 'fly' or island-based
-   *   starEarned    {string|null}  - country/game id if a star was earned this step
-   *   allDone       {boolean}      - true when path is fully exhausted
+   * In free mode, nodeId may be any node. In sequential mode, it should be the
+   * current frontier node (revisits of passed/failed are also accepted).
+   *
+   * @param {string} [nodeId] - Node to mark. Defaults to getCurrentNode().
+   * @returns {{
+   *   result: 'right',
+   *   prevNode: string,
+   *   nextNode: string|null,
+   *   regionChanged: boolean,
+   *   newRegion: string|null,
+   *   isPlaneHop: boolean,
+   *   starEarned: string|null,
+   *   allDone: boolean,
+   * }}
    */
-  completeCurrentNode() {
-    const prevIndex = this._currentIndex;
-    const prevId = this._path[prevIndex];
+  markRightAndAdvance(nodeId) {
+    const prevId = nodeId !== undefined ? nodeId : this.getCurrentNode();
+    this._passedSet.add(prevId);
+    this._failedSet.delete(prevId); // promote: no longer failed
 
-    // Mark as completed.
-    this._completedSet.add(prevId);
+    return this._advance(prevId, 'right');
+  }
 
-    const nextIndex = prevIndex + 1;
-    const hasNext = nextIndex < this._path.length;
-    const nextId = hasNext ? this._path[nextIndex] : null;
-
-    // Advance current index only if there is a next node.
-    if (hasNext) {
-      this._currentIndex = nextIndex;
+  /**
+   * Mark the given node as incorrectly answered, advance the sequential frontier
+   * (if applicable), and return a result descriptor.
+   *
+   * @param {string} [nodeId] - Node to mark. Defaults to getCurrentNode().
+   * @returns {{
+   *   result: 'wrong',
+   *   prevNode: string,
+   *   nextNode: string|null,
+   *   regionChanged: boolean,
+   *   newRegion: string|null,
+   *   isPlaneHop: boolean,
+   *   starEarned: string|null,
+   *   allDone: boolean,
+   * }}
+   */
+  markWrongAndAdvance(nodeId) {
+    const prevId = nodeId !== undefined ? nodeId : this.getCurrentNode();
+    if (!this._passedSet.has(prevId)) {
+      // Only mark failed if not already passed.
+      this._failedSet.add(prevId);
     }
 
-    const allDone = !hasNext;
+    return this._advance(prevId, 'wrong');
+  }
 
-    // Region change: compare prev region to next region (if next exists).
+  /**
+   * Backward-compatible alias: behaves like markRightAndAdvance().
+   * @returns same shape as markRightAndAdvance()
+   */
+  completeCurrentNode() {
+    return this.markRightAndAdvance();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internal advance logic
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Shared logic for advancing after an answer.
+   *
+   * Sequential: advances _currentIndex to the next unvisited node.
+   * Free: _currentIndex stays at prevId (last visited); nextNode is null.
+   *
+   * @param {string} prevId
+   * @param {'right'|'wrong'} result
+   * @returns {object}
+   */
+  _advance(prevId, result) {
+    let nextId = null;
+    let allDone = false;
+
+    if (this._adventure === 'sequential') {
+      // Advance frontier index if prevId is at or behind the frontier.
+      const prevIdx = this._path.indexOf(prevId);
+      if (prevIdx >= this._currentIndex) {
+        // Normal forward progression.
+        const nextIndex = this._currentIndex + 1;
+        const hasNext = nextIndex < this._path.length;
+        if (hasNext) {
+          this._currentIndex = nextIndex;
+          nextId = this._path[nextIndex];
+        } else {
+          allDone = this._checkAllDone();
+        }
+      } else {
+        // Revisit of a past node. Frontier stays. nextNode = frontier.
+        nextId = this.getCurrentNode();
+      }
+    } else {
+      // Free mode: no sequential frontier. allDone when all nodes passed.
+      allDone = this._checkAllDone();
+      nextId = null; // caller decides where to go next
+    }
+
+    // Region change.
     let regionChanged = false;
     let newRegion = null;
-    if (nextId) {
+    if (nextId && nextId !== prevId) {
       const prevRegion = this.getRegionForNode(prevId);
       const nextRegion = this.getRegionForNode(nextId);
       if (prevRegion !== nextRegion) {
@@ -123,24 +238,19 @@ export class WalkEngine {
       }
     }
 
-    // Plane hop detection.
-    const isPlaneHop = nextId ? this._detectPlaneHop(prevId, nextId) : false;
+    // Plane hop.
+    const isPlaneHop = nextId && nextId !== prevId
+      ? this._detectPlaneHop(prevId, nextId)
+      : false;
 
-    // Star logic.
+    // Star logic: stars only earned when all nodes in scope are passed (green).
     let starEarned = null;
-    if (this._mode === 'world') {
-      // Each completed country earns its own star immediately.
-      starEarned = prevId;
-      this._starsEarned.push(prevId);
-    } else {
-      // US mode: single USA star when all nodes are completed (path exhausted).
-      if (allDone) {
-        starEarned = 'USA';
-        this._starsEarned = ['USA'];
-      }
+    if (result === 'right') {
+      starEarned = this._checkStarEarned(prevId);
     }
 
     return {
+      result,
       prevNode: prevId,
       nextNode: nextId,
       regionChanged,
@@ -151,9 +261,66 @@ export class WalkEngine {
     };
   }
 
-  /** Returns array of completed node ids. */
+  /**
+   * Check whether a star should be earned after passing prevId.
+   *
+   * US mode: single 'USA' star when ALL path nodes are passed.
+   * World mode: no star logic implemented at node level yet (kept as null).
+   *             Previously each country earned its own star on completion;
+   *             now we require all nodes in the country to be green.
+   *             For world mode (each node IS a country), earning passes immediately.
+   *
+   * @param {string} prevId
+   * @returns {string|null}
+   */
+  _checkStarEarned(prevId) {
+    if (this._mode === 'us') {
+      // All 52 US path nodes must be passed.
+      const allPassed = this._path.every(id => this._passedSet.has(id));
+      if (allPassed && !this._starsEarned.includes('USA')) {
+        this._starsEarned.push('USA');
+        return 'USA';
+      }
+      return null;
+    } else {
+      // World mode: each node is its own country. A star is earned for a country
+      // when it is passed (green). Consistent with "all nodes in country = green".
+      if (!this._starsEarned.includes(prevId)) {
+        this._starsEarned.push(prevId);
+        return prevId;
+      }
+      return null;
+    }
+  }
+
+  /**
+   * Returns true when every path node is in the passedSet.
+   * @returns {boolean}
+   */
+  _checkAllDone() {
+    return this._path.every(id => this._passedSet.has(id));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Accessors
+  // ---------------------------------------------------------------------------
+
+  /** Returns array of passed node ids. */
+  getPassedNodes() {
+    return Array.from(this._passedSet);
+  }
+
+  /** Returns array of failed node ids. */
+  getFailedNodes() {
+    return Array.from(this._failedSet);
+  }
+
+  /**
+   * Backward-compatible alias: returns passed nodes (previously 'completed').
+   * @returns {string[]}
+   */
   getCompletedNodes() {
-    return Array.from(this._completedSet);
+    return this.getPassedNodes();
   }
 
   /** Returns array of country/game ids that have earned a star. */
@@ -161,28 +328,77 @@ export class WalkEngine {
     return [...this._starsEarned];
   }
 
+  // ---------------------------------------------------------------------------
+  // Frontier navigation (sequential mode: move character to a revisit target)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * In sequential mode, returns the current frontier node (the lowest-index
+   * node that has not been passed). In free mode, returns getCurrentNode().
+   * @returns {string}
+   */
+  getFrontierNode() {
+    if (this._adventure !== 'sequential') return this.getCurrentNode();
+    // Find the lowest-index node that is still not passed.
+    for (const id of this._path) {
+      if (!this._passedSet.has(id)) return id;
+    }
+    // All passed: return last node.
+    return this._path[this._path.length - 1];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Serialize / Deserialize
+  // ---------------------------------------------------------------------------
+
   /**
    * Produce a serializable save object.
-   * @returns {{mode:string, currentNode:string, completedNodes:string[], starsEarned:string[]}}
+   * @returns {{
+   *   mode: string,
+   *   adventure: string,
+   *   currentNode: string,
+   *   passedNodes: string[],
+   *   failedNodes: string[],
+   *   starsEarned: string[],
+   * }}
    */
   toSaveObj() {
     return {
       mode: this._mode,
+      adventure: this._adventure,
       currentNode: this.getCurrentNode(),
-      completedNodes: this.getCompletedNodes(),
+      passedNodes: this.getPassedNodes(),
+      failedNodes: this.getFailedNodes(),
       starsEarned: this.getStarsEarned(),
+      // Backward-compat field so old loadFromSave calls still work.
+      completedNodes: this.getPassedNodes(),
     };
   }
 
   /**
    * Restore engine state from a save object.
-   * @param {{mode:string, currentNode:string, completedNodes:string[], starsEarned:string[]}} saveObj
+   * Accepts both new schema (passedNodes/failedNodes) and old schema (completedNodes).
+   *
+   * @param {{
+   *   mode?: string,
+   *   adventure?: string,
+   *   currentNode: string,
+   *   passedNodes?: string[],
+   *   failedNodes?: string[],
+   *   completedNodes?: string[],
+   *   starsEarned?: string[],
+   * }} saveObj
    */
   loadFromSave(saveObj) {
     if (!saveObj || typeof saveObj !== 'object') {
       throw new Error('WalkEngine.loadFromSave: saveObj must be an object.');
     }
-    const { currentNode, completedNodes, starsEarned } = saveObj;
+    const { currentNode, passedNodes, failedNodes, completedNodes, starsEarned, adventure } = saveObj;
+
+    // Apply adventure type from save if provided.
+    if (adventure === 'free' || adventure === 'sequential') {
+      this._adventure = adventure;
+    }
 
     // Find currentNode in path.
     const idx = this._path.indexOf(currentNode);
@@ -191,19 +407,32 @@ export class WalkEngine {
         `WalkEngine.loadFromSave: currentNode "${currentNode}" not found in path.`
       );
     }
-
     this._currentIndex = idx;
 
-    // Restore completed set.
-    this._completedSet = new Set();
-    if (Array.isArray(completedNodes)) {
-      for (const id of completedNodes) {
+    // Restore passed set (prefer passedNodes; fall back to completedNodes for compat).
+    const toPass = Array.isArray(passedNodes) ? passedNodes
+      : Array.isArray(completedNodes) ? completedNodes
+      : [];
+    this._passedSet = new Set();
+    for (const id of toPass) {
+      if (!this._nodes[id]) {
+        throw new Error(
+          `WalkEngine.loadFromSave: passedNode "${id}" not found in dataset.nodes.`
+        );
+      }
+      this._passedSet.add(id);
+    }
+
+    // Restore failed set.
+    this._failedSet = new Set();
+    if (Array.isArray(failedNodes)) {
+      for (const id of failedNodes) {
         if (!this._nodes[id]) {
           throw new Error(
-            `WalkEngine.loadFromSave: completedNode "${id}" not found in dataset.nodes.`
+            `WalkEngine.loadFromSave: failedNode "${id}" not found in dataset.nodes.`
           );
         }
-        this._completedSet.add(id);
+        this._failedSet.add(id);
       }
     }
 

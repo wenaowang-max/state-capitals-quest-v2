@@ -20,8 +20,8 @@ const worldData = JSON.parse(readFileSync(join(root, 'data/world.json'), 'utf8')
 // ---------------------------------------------------------------------------
 // Helper: fresh engine instances
 // ---------------------------------------------------------------------------
-function freshUs() { return new WalkEngine(usData); }
-function freshWorld() { return new WalkEngine(worldData); }
+function freshUs(adventure = 'sequential') { return new WalkEngine(usData, { adventure }); }
+function freshWorld(adventure = 'sequential') { return new WalkEngine(worldData, { adventure }); }
 
 // ---------------------------------------------------------------------------
 // Test 1: New engine starts at dataset.startNode; all other nodes locked.
@@ -32,7 +32,7 @@ test('1: new US engine starts at startNode; all others locked', () => {
 
   for (const id of usData.path) {
     if (id === usData.startNode) {
-      assert.equal(eng.getNodeState(id), 'unlocked', `${id} should be unlocked`);
+      assert.equal(eng.getNodeState(id), 'available', `${id} should be available`);
     } else {
       assert.equal(eng.getNodeState(id), 'locked', `${id} should be locked`);
     }
@@ -48,17 +48,18 @@ test('2: new world engine starts at startNode', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Test 3: After completeCurrentNode(), prev is 'completed', next is 'unlocked'.
+// Test 3: After markRightAndAdvance(), prev is 'passed', next is 'available'.
 // ---------------------------------------------------------------------------
-test('3: completeCurrentNode advances state correctly', () => {
+test('3: markRightAndAdvance advances state correctly', () => {
   const eng = freshUs();
   const start = eng.getCurrentNode(); // 'ME'
-  const result = eng.completeCurrentNode();
+  const result = eng.markRightAndAdvance();
 
+  assert.equal(result.result, 'right');
   assert.equal(result.prevNode, start);
   assert.equal(result.nextNode, 'NH');
-  assert.equal(eng.getNodeState(start), 'completed');
-  assert.equal(eng.getNodeState('NH'), 'unlocked');
+  assert.equal(eng.getNodeState(start), 'passed');
+  assert.equal(eng.getNodeState('NH'), 'available');
   assert.equal(eng.getCurrentNode(), 'NH');
 
   // All others still locked.
@@ -70,12 +71,54 @@ test('3: completeCurrentNode advances state correctly', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Test 3b: completeCurrentNode() is a backward-compat alias for markRightAndAdvance().
+// ---------------------------------------------------------------------------
+test('3b: completeCurrentNode is alias for markRightAndAdvance', () => {
+  const eng = freshUs();
+  const start = eng.getCurrentNode();
+  const result = eng.completeCurrentNode();
+
+  assert.equal(result.result, 'right');
+  assert.equal(result.prevNode, start);
+  assert.equal(eng.getNodeState(start), 'passed');
+});
+
+// ---------------------------------------------------------------------------
+// Test 3c: markWrongAndAdvance() marks node failed and still advances frontier.
+// ---------------------------------------------------------------------------
+test('3c: markWrongAndAdvance marks failed and advances frontier', () => {
+  const eng = freshUs();
+  const start = eng.getCurrentNode(); // 'ME'
+  const result = eng.markWrongAndAdvance();
+
+  assert.equal(result.result, 'wrong');
+  assert.equal(result.prevNode, start);
+  assert.equal(result.nextNode, 'NH');
+  assert.equal(eng.getNodeState(start), 'failed');
+  assert.equal(eng.getNodeState('NH'), 'available');
+  assert.equal(eng.getCurrentNode(), 'NH');
+});
+
+// ---------------------------------------------------------------------------
+// Test 3d: markRightAndAdvance on a failed node promotes it to passed.
+// ---------------------------------------------------------------------------
+test('3d: revisiting failed node with right answer promotes to passed', () => {
+  const eng = freshUs();
+  eng.markWrongAndAdvance(); // ME = failed, current = NH
+  // Revisit ME.
+  eng.markRightAndAdvance('ME');
+  assert.equal(eng.getNodeState('ME'), 'passed');
+  // Frontier should still be NH.
+  assert.equal(eng.getCurrentNode(), 'NH');
+});
+
+// ---------------------------------------------------------------------------
 // Test 4: regionChanged: false for same-region consecutive nodes.
 // ME and NH are both 'New England'.
 // ---------------------------------------------------------------------------
 test('4: regionChanged false for same-region hop (ME->NH)', () => {
   const eng = freshUs();
-  const result = eng.completeCurrentNode(); // ME -> NH
+  const result = eng.markRightAndAdvance(); // ME -> NH
   assert.equal(result.regionChanged, false);
   assert.equal(result.newRegion, null);
 });
@@ -87,9 +130,9 @@ test('4: regionChanged false for same-region hop (ME->NH)', () => {
 test('5: regionChanged true and newRegion populated for CT->NY', () => {
   const eng = freshUs();
   // Walk ME, NH, VT, MA, RI  (5 steps to get current to CT)
-  for (let i = 0; i < 5; i++) eng.completeCurrentNode();
+  for (let i = 0; i < 5; i++) eng.markRightAndAdvance();
   assert.equal(eng.getCurrentNode(), 'CT');
-  const result = eng.completeCurrentNode(); // CT -> NY
+  const result = eng.markRightAndAdvance(); // CT -> NY
   assert.equal(result.prevNode, 'CT');
   assert.equal(result.nextNode, 'NY');
   assert.equal(result.regionChanged, true);
@@ -105,9 +148,9 @@ test('6a: isPlaneHop true for AK->DC (US)', () => {
   // Walk all nodes until current is AK (path index 50, 0-based)
   // path has 52 entries; AK is index 50, DC is 51.
   const akIndex = usData.path.indexOf('AK');
-  for (let i = 0; i < akIndex; i++) eng.completeCurrentNode();
+  for (let i = 0; i < akIndex; i++) eng.markRightAndAdvance();
   assert.equal(eng.getCurrentNode(), 'AK');
-  const result = eng.completeCurrentNode(); // AK -> DC
+  const result = eng.markRightAndAdvance(); // AK -> DC
   assert.equal(result.isPlaneHop, true);
 });
 
@@ -118,7 +161,7 @@ test('6a: isPlaneHop true for AK->DC (US)', () => {
 test('6b: isPlaneHop true for ISL->GBR (world, fly)', () => {
   const eng = freshWorld();
   assert.equal(eng.getCurrentNode(), 'ISL');
-  const result = eng.completeCurrentNode(); // ISL -> GBR
+  const result = eng.markRightAndAdvance(); // ISL -> GBR
   assert.equal(result.isPlaneHop, true);
 });
 
@@ -127,7 +170,7 @@ test('6b: isPlaneHop true for ISL->GBR (world, fly)', () => {
 // ---------------------------------------------------------------------------
 test('7a: isPlaneHop false for ME->NH (US, adjacent continental)', () => {
   const eng = freshUs();
-  const result = eng.completeCurrentNode(); // ME -> NH
+  const result = eng.markRightAndAdvance(); // ME -> NH
   assert.equal(result.isPlaneHop, false);
 });
 
@@ -138,35 +181,68 @@ test('7a: isPlaneHop false for ME->NH (US, adjacent continental)', () => {
 test('7b: isPlaneHop false for NOR->SWE (world, adjacent)', () => {
   const eng = freshWorld();
   // ISL -> GBR -> IRL -> NOR (3 steps)
-  eng.completeCurrentNode(); // ISL
-  eng.completeCurrentNode(); // GBR
-  eng.completeCurrentNode(); // IRL
+  eng.markRightAndAdvance(); // ISL
+  eng.markRightAndAdvance(); // GBR
+  eng.markRightAndAdvance(); // IRL
   assert.equal(eng.getCurrentNode(), 'NOR');
-  const result = eng.completeCurrentNode(); // NOR -> SWE
+  const result = eng.markRightAndAdvance(); // NOR -> SWE
   assert.equal(result.isPlaneHop, false);
 });
 
 // ---------------------------------------------------------------------------
-// Test 8: Walk entire US path (51 steps completes all 51 nodes + DC).
-// After the DC step: allDone true, starsEarned ['USA'], all 52 nodes completed.
+// Test 8: Walk entire US path (all right). Star only when all are green.
 // ---------------------------------------------------------------------------
-test('8: walk entire US path to completion', () => {
+test('8: walk entire US path to completion (all right = USA star)', () => {
   const eng = freshUs();
   const totalNodes = usData.path.length; // 52 (51 states + DC)
   let lastResult;
 
   for (let i = 0; i < totalNodes; i++) {
-    lastResult = eng.completeCurrentNode();
+    lastResult = eng.markRightAndAdvance();
   }
 
   assert.equal(lastResult.allDone, true);
   assert.deepEqual(eng.getStarsEarned(), ['USA']);
 
-  const completed = new Set(eng.getCompletedNodes());
-  assert.equal(completed.size, totalNodes, 'all nodes should be completed');
+  const passed = new Set(eng.getPassedNodes());
+  assert.equal(passed.size, totalNodes, 'all nodes should be passed');
   for (const id of usData.path) {
-    assert.ok(completed.has(id), `${id} should be in completedNodes`);
+    assert.ok(passed.has(id), `${id} should be in passedNodes`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Test 8b: US - star NOT earned if any node is failed (not all green).
+// ---------------------------------------------------------------------------
+test('8b: US star not earned when some nodes are red (failed)', () => {
+  const eng = freshUs();
+  const totalNodes = usData.path.length;
+  // Fail the first node, pass all the rest.
+  eng.markWrongAndAdvance(); // ME = failed
+  for (let i = 1; i < totalNodes; i++) {
+    eng.markRightAndAdvance();
+  }
+  // ME is still failed. No star should have been earned.
+  assert.deepEqual(eng.getStarsEarned(), []);
+  const lastResult = eng.getStarsEarned();
+  assert.equal(lastResult.length, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Test 8c: US star earned after revisiting and passing all failed nodes.
+// ---------------------------------------------------------------------------
+test('8c: US star earned after all failed nodes are passed', () => {
+  const eng = freshUs();
+  const totalNodes = usData.path.length;
+  // Fail ME, pass everything else.
+  eng.markWrongAndAdvance(); // ME = failed, current = NH
+  for (let i = 1; i < totalNodes; i++) {
+    eng.markRightAndAdvance(); // NH...DC passed
+  }
+  // Now revisit ME and pass it.
+  const result = eng.markRightAndAdvance('ME');
+  assert.equal(result.starEarned, 'USA');
+  assert.deepEqual(eng.getStarsEarned(), ['USA']);
 });
 
 // ---------------------------------------------------------------------------
@@ -179,7 +255,7 @@ test('9: walk entire world path to completion (198 countries)', () => {
   let lastResult;
 
   for (let i = 0; i < totalNodes; i++) {
-    lastResult = eng.completeCurrentNode();
+    lastResult = eng.markRightAndAdvance();
   }
 
   assert.equal(lastResult.allDone, true);
@@ -193,7 +269,7 @@ test('9: walk entire world path to completion (198 countries)', () => {
 // ---------------------------------------------------------------------------
 test('10: save/load round-trip after 5 steps', () => {
   const eng1 = freshUs();
-  for (let i = 0; i < 5; i++) eng1.completeCurrentNode();
+  for (let i = 0; i < 5; i++) eng1.markRightAndAdvance();
 
   const save = eng1.toSaveObj();
   assert.equal(save.mode, 'us');
@@ -203,8 +279,8 @@ test('10: save/load round-trip after 5 steps', () => {
 
   assert.equal(eng2.getCurrentNode(), eng1.getCurrentNode());
   assert.deepEqual(
-    new Set(eng2.getCompletedNodes()),
-    new Set(eng1.getCompletedNodes())
+    new Set(eng2.getPassedNodes()),
+    new Set(eng1.getPassedNodes())
   );
   assert.deepEqual(eng2.getStarsEarned(), eng1.getStarsEarned());
 
@@ -219,6 +295,23 @@ test('10: save/load round-trip after 5 steps', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Test 10b: save/load round-trip preserves failed nodes.
+// ---------------------------------------------------------------------------
+test('10b: save/load round-trip preserves failed nodes', () => {
+  const eng1 = freshUs();
+  eng1.markWrongAndAdvance(); // ME = failed
+  eng1.markRightAndAdvance(); // NH = passed
+
+  const save = eng1.toSaveObj();
+  const eng2 = freshUs();
+  eng2.loadFromSave(save);
+
+  assert.equal(eng2.getNodeState('ME'), 'failed');
+  assert.equal(eng2.getNodeState('NH'), 'passed');
+  assert.equal(eng2.getNodeState('VT'), 'available'); // frontier
+});
+
+// ---------------------------------------------------------------------------
 // Test 11: Loading a save where currentNode === path[0] is a no-op.
 // ---------------------------------------------------------------------------
 test('11: loadFromSave with no progress is a no-op', () => {
@@ -226,17 +319,18 @@ test('11: loadFromSave with no progress is a no-op', () => {
   const zeroSave = {
     mode: 'us',
     currentNode: usData.path[0],
-    completedNodes: [],
+    passedNodes: [],
+    failedNodes: [],
     starsEarned: [],
   };
   eng.loadFromSave(zeroSave);
 
   assert.equal(eng.getCurrentNode(), usData.path[0]);
-  assert.equal(eng.getCompletedNodes().length, 0);
+  assert.equal(eng.getPassedNodes().length, 0);
   assert.equal(eng.getStarsEarned().length, 0);
   // All nodes except startNode should be locked.
   for (const id of usData.path) {
-    const expected = id === usData.path[0] ? 'unlocked' : 'locked';
+    const expected = id === usData.path[0] ? 'available' : 'locked';
     assert.equal(eng.getNodeState(id), expected, `${id} should be ${expected}`);
   }
 });
@@ -244,29 +338,49 @@ test('11: loadFromSave with no progress is a no-op', () => {
 // ---------------------------------------------------------------------------
 // Test 12: Loading a save where currentNode is mid-path correctly sets state.
 // ---------------------------------------------------------------------------
-test('12: loadFromSave mid-path restores correct completed set', () => {
+test('12: loadFromSave mid-path restores correct passed set', () => {
   const eng = freshUs();
-  // Simulate having completed ME, NH, VT with current = MA.
+  // Simulate having passed ME, NH, VT with current = MA.
   const midSave = {
     mode: 'us',
     currentNode: 'MA',
-    completedNodes: ['ME', 'NH', 'VT'],
+    passedNodes: ['ME', 'NH', 'VT'],
+    failedNodes: [],
     starsEarned: [],
   };
   eng.loadFromSave(midSave);
 
   assert.equal(eng.getCurrentNode(), 'MA');
-  assert.equal(eng.getNodeState('ME'), 'completed');
-  assert.equal(eng.getNodeState('NH'), 'completed');
-  assert.equal(eng.getNodeState('VT'), 'completed');
-  assert.equal(eng.getNodeState('MA'), 'unlocked');
+  assert.equal(eng.getNodeState('ME'), 'passed');
+  assert.equal(eng.getNodeState('NH'), 'passed');
+  assert.equal(eng.getNodeState('VT'), 'passed');
+  assert.equal(eng.getNodeState('MA'), 'available');
   assert.equal(eng.getNodeState('RI'), 'locked');
 
-  const completed = new Set(eng.getCompletedNodes());
-  assert.equal(completed.size, 3);
-  assert.ok(completed.has('ME'));
-  assert.ok(completed.has('NH'));
-  assert.ok(completed.has('VT'));
+  const passed = new Set(eng.getPassedNodes());
+  assert.equal(passed.size, 3);
+  assert.ok(passed.has('ME'));
+  assert.ok(passed.has('NH'));
+  assert.ok(passed.has('VT'));
+});
+
+// ---------------------------------------------------------------------------
+// Test 12b: loadFromSave with legacy completedNodes field (backward compat).
+// ---------------------------------------------------------------------------
+test('12b: loadFromSave accepts legacy completedNodes field', () => {
+  const eng = freshUs();
+  const legacySave = {
+    mode: 'us',
+    currentNode: 'MA',
+    completedNodes: ['ME', 'NH', 'VT'], // old field name
+    starsEarned: [],
+  };
+  eng.loadFromSave(legacySave);
+
+  assert.equal(eng.getNodeState('ME'), 'passed');
+  assert.equal(eng.getNodeState('NH'), 'passed');
+  assert.equal(eng.getNodeState('VT'), 'passed');
+  assert.equal(eng.getNodeState('MA'), 'available');
 });
 
 // ---------------------------------------------------------------------------
@@ -296,4 +410,90 @@ test('bonus: throws on malformed dataset', () => {
     () => new WalkEngine({ path: ['X'], nodes: {}, startNode: 'X' }),
     /startNode is missing or not in nodes/
   );
+});
+
+// ---------------------------------------------------------------------------
+// Free Explorer mode tests
+// ---------------------------------------------------------------------------
+
+test('free: all nodes are available at start', () => {
+  const eng = freshUs('free');
+  for (const id of usData.path) {
+    assert.equal(eng.getNodeState(id), 'available', `${id} should be available in free mode`);
+  }
+});
+
+test('free: markRightAndAdvance on any node marks it passed', () => {
+  const eng = freshUs('free');
+  const result = eng.markRightAndAdvance('TX');
+  assert.equal(result.result, 'right');
+  assert.equal(result.prevNode, 'TX');
+  assert.equal(eng.getNodeState('TX'), 'passed');
+  // Other nodes still available.
+  assert.equal(eng.getNodeState('CA'), 'available');
+  assert.equal(eng.getNodeState('ME'), 'available');
+});
+
+test('free: markWrongAndAdvance on any node marks it failed', () => {
+  const eng = freshUs('free');
+  const result = eng.markWrongAndAdvance('CA');
+  assert.equal(result.result, 'wrong');
+  assert.equal(eng.getNodeState('CA'), 'failed');
+  // nextNode is null in free mode.
+  assert.equal(result.nextNode, null);
+});
+
+test('free: allDone only when all nodes are passed', () => {
+  const eng = freshUs('free');
+  const totalNodes = usData.path.length;
+  // Pass all but one.
+  for (let i = 0; i < totalNodes - 1; i++) {
+    const r = eng.markRightAndAdvance(usData.path[i]);
+    assert.equal(r.allDone, false);
+  }
+  // Pass the last one.
+  const last = eng.markRightAndAdvance(usData.path[totalNodes - 1]);
+  assert.equal(last.allDone, true);
+});
+
+test('free: getAdventure returns free', () => {
+  const eng = freshUs('free');
+  assert.equal(eng.getAdventure(), 'free');
+});
+
+test('sequential: getAdventure returns sequential', () => {
+  const eng = freshUs('sequential');
+  assert.equal(eng.getAdventure(), 'sequential');
+});
+
+test('free: save/load round-trip preserves adventure type', () => {
+  const eng1 = freshUs('free');
+  eng1.markRightAndAdvance('TX');
+  eng1.markWrongAndAdvance('CA');
+
+  const save = eng1.toSaveObj();
+  assert.equal(save.adventure, 'free');
+
+  const eng2 = freshUs(); // default sequential
+  eng2.loadFromSave(save);
+  assert.equal(eng2.getAdventure(), 'free');
+  assert.equal(eng2.getNodeState('TX'), 'passed');
+  assert.equal(eng2.getNodeState('CA'), 'failed');
+});
+
+test('free: getFrontierNode returns getCurrentNode', () => {
+  const eng = freshUs('free');
+  eng.markRightAndAdvance('TX');
+  // getFrontierNode in free mode = getCurrentNode (start node, since we only passed TX out-of-order).
+  assert.equal(eng.getFrontierNode(), eng.getCurrentNode());
+});
+
+test('sequential: getFrontierNode returns lowest unpassed node', () => {
+  const eng = freshUs('sequential');
+  // Pass ME.
+  eng.markRightAndAdvance();
+  // Fail NH - still available.
+  eng.markWrongAndAdvance(); // current advances to VT
+  // Frontier (lowest unpassed) should be NH (failed = unpassed).
+  assert.equal(eng.getFrontierNode(), 'NH');
 });

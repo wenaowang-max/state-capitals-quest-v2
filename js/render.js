@@ -17,39 +17,37 @@
 const DOT_RADIUS_US = 8;
 const DOT_RADIUS_WORLD = 4;
 
-const COLOR_LOCKED = '#9ca3af';
-const COLOR_UNLOCKED = '#ef4444';
-const COLOR_COMPLETED = '#fbbf24';
+// New dot color scheme.
+const COLOR_LOCKED      = '#9ca3af'; // gray: locked (sequential only)
+const COLOR_AVAILABLE   = '#93c5fd'; // pale blue: available/not yet attempted
+const COLOR_PASSED      = '#22c55e'; // green: answered correctly
+const COLOR_FAILED      = '#ef4444'; // red: answered incorrectly
+
+// Text label thresholds (in SVG viewBox units).
+const US_INLINE_THRESHOLD    = 60;   // bbox.width >= this -> label inside state
+const WORLD_INLINE_THRESHOLD = 30;   // min(bbox.w, bbox.h) >= this -> label inside
+
+// Leader-line column offsets (appended right of the map).
+const US_LEADER_COL_X        = 965;  // right of US viewBox (~960 wide)
+const WORLD_LEADER_COL_X     = 1020; // right of world viewBox (~1008 wide)
 
 const WALK_DURATION_MS = 600;
-const FLY_DURATION_MS = 1200;
-const BANNER_HOLD_MS = 1500;
-const BANNER_SLIDE_MS = 400;
-const STAR_HOLD_MS = 2500;
+const FLY_DURATION_MS  = 1200;
+const BANNER_HOLD_MS   = 1500;
+const BANNER_SLIDE_MS  = 400;
+const STAR_HOLD_MS     = 2500;
 const ZOOM_DURATION_MS = 800;
 
 // Inline plane SVG path (small silhouette).
-const PLANE_PATH_D =
-  'M0,-8 L5,4 L1,2 L0,8 L-1,2 L-5,4 Z';
+const PLANE_PATH_D = 'M0,-8 L5,4 L1,2 L0,8 L-1,2 L-5,4 Z';
 
 // ---------------------------------------------------------------------------
 // Easing helpers
 // ---------------------------------------------------------------------------
 
-/** t in [0,1] -> easeOutQuad value */
-function easeOutQuad(t) {
-  return 1 - (1 - t) * (1 - t);
-}
-
-/** t in [0,1] -> easeOutCubic value */
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-/** Linear interpolate. */
-function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
+function easeOutQuad(t)  { return 1 - (1 - t) * (1 - t); }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function lerp(a, b, t)   { return a + (b - a) * t; }
 
 // ---------------------------------------------------------------------------
 // SVG namespace helper
@@ -89,8 +87,9 @@ export class Renderer {
    * @param {SVGImageElement} options.characterImg - An <image> inside the SVG for the character.
    * @param {object} options.dataset - Parsed us.json or world.json.
    * @param {WalkEngine} options.walkEngine - The WalkEngine instance.
+   * @param {Function} [options.onNodeClick] - Called with (nodeId) when a clickable dot is clicked.
    */
-  constructor({ svgElement, characterImg, dataset, walkEngine }) {
+  constructor({ svgElement, characterImg, dataset, walkEngine, onNodeClick }) {
     if (!svgElement) throw new Error('Renderer: svgElement is required.');
     if (!characterImg) throw new Error('Renderer: characterImg is required.');
     if (!dataset) throw new Error('Renderer: dataset is required.');
@@ -101,6 +100,7 @@ export class Renderer {
     this._dataset = dataset;
     this._engine = walkEngine;
     this._mode = dataset.mode === 'us' ? 'us' : 'world';
+    this._onNodeClick = onNodeClick || null;
 
     // Pre-compute the original viewBox for zoom-out.
     this._originalViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
@@ -108,16 +108,19 @@ export class Renderer {
     // Dot radius depends on mode.
     this._dotRadius = this._mode === 'us' ? DOT_RADIUS_US : DOT_RADIUS_WORLD;
 
-    // Build centroid map. Must be called after SVG is mounted in DOM.
+    // Build centroid + bbox maps. Must be called after SVG is mounted in DOM.
     this._centroidById = {};
+    this._bboxById = {};
     this._buildCentroids();
 
-    // Create dot layer and character layer inside the SVG.
-    this._dotLayer = svgEl('g', { class: 'dot-layer' });
+    // Create dot layer, text layer, and character layer inside the SVG.
+    this._dotLayer  = svgEl('g', { class: 'dot-layer' });
+    this._textLayer = svgEl('g', { class: 'text-layer' });
     this._charLayer = svgEl('g', { class: 'character-layer' });
 
-    // Append layers - dots first, then character on top.
+    // Append layers - dots first, text, then character on top.
     this._svg.appendChild(this._dotLayer);
+    this._svg.appendChild(this._textLayer);
     this._svg.appendChild(this._charLayer);
 
     // Move characterImg into the character layer so it renders on top.
@@ -148,6 +151,7 @@ export class Renderer {
       }
       try {
         const bbox = pathEl.getBBox();
+        this._bboxById[nodeId] = bbox;
         this._centroidById[nodeId] = {
           cx: bbox.x + bbox.width / 2,
           cy: bbox.y + bbox.height / 2,
@@ -178,6 +182,24 @@ export class Renderer {
     return c || null;
   }
 
+  /** Returns bbox or null. */
+  _getBbox(nodeId) {
+    return this._bboxById[nodeId] || null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Color helpers
+  // ---------------------------------------------------------------------------
+
+  _dotColorForState(state) {
+    switch (state) {
+      case 'passed':    return COLOR_PASSED;
+      case 'failed':    return COLOR_FAILED;
+      case 'available': return COLOR_AVAILABLE;
+      default:          return COLOR_LOCKED;   // 'locked'
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Avatar
   // ---------------------------------------------------------------------------
@@ -190,7 +212,6 @@ export class Renderer {
     this._avatarName = name;
     const href = `assets/characters/${name}.svg`;
     this._characterImg.setAttribute('href', href);
-    // Set dimensions to 32x32 (viewBox 0 0 80 80, rendered at 32px).
     this._characterImg.setAttribute('width', '32');
     this._characterImg.setAttribute('height', '32');
   }
@@ -200,16 +221,22 @@ export class Renderer {
   // ---------------------------------------------------------------------------
 
   /**
-   * Reads walkEngine state for every node and paints dots and chain decorations.
-   * Also places the character at the currentNode's centroid.
+   * Reads walkEngine state for every node and paints dots, chain decorations,
+   * click handlers, and capital text labels. Also places the character at
+   * the currentNode's centroid.
    */
   paintNodeStates() {
-    // Clear existing dot layer content.
-    while (this._dotLayer.firstChild) {
-      this._dotLayer.removeChild(this._dotLayer.firstChild);
-    }
+    // Clear dot and text layers.
+    while (this._dotLayer.firstChild)  this._dotLayer.removeChild(this._dotLayer.firstChild);
+    while (this._textLayer.firstChild) this._textLayer.removeChild(this._textLayer.firstChild);
 
     const nodes = this._dataset.nodes;
+    const currentNode = this._engine.getCurrentNode();
+    const adventure = this._engine.getAdventure();
+
+    // Collect small-state labels for leader-line column.
+    const leaderItems = []; // { nodeId, cx, cy, name, capital }
+    let leaderColY = null;  // computed after we know the viewBox
 
     for (const nodeId of Object.keys(nodes)) {
       const centroid = this._getCentroid(nodeId);
@@ -218,16 +245,25 @@ export class Renderer {
       const state = this._engine.getNodeState(nodeId);
       const { cx, cy } = centroid;
 
+      // Determine clickability.
+      // Sequential: passed or failed nodes are clickable (revisit); available = current frontier.
+      // Free: all available/passed/failed are clickable.
+      const isCurrentFrontier = nodeId === currentNode;
+      let clickable = false;
+      if (adventure === 'free') {
+        clickable = state !== 'locked';
+      } else {
+        // Sequential: passed and failed are revisitable; available frontier is handled by normal quiz flow.
+        clickable = state === 'passed' || state === 'failed';
+      }
+
       // Draw the dot.
       const r = this._dotRadius;
-      const fillColor =
-        state === 'completed' ? COLOR_COMPLETED :
-        state === 'unlocked'  ? COLOR_UNLOCKED :
-        COLOR_LOCKED;
+      const fillColor = this._dotColorForState(state);
 
       const circle = svgEl('circle', {
         id: `dot-${nodeId}`,
-        class: 'dot',
+        class: `dot${clickable ? ' clickable' : ''}`,
         cx: String(cx),
         cy: String(cy),
         r: String(r),
@@ -235,20 +271,118 @@ export class Renderer {
         stroke: '#fff',
         'stroke-width': '0.8',
       });
+
+      if (clickable && this._onNodeClick) {
+        circle.addEventListener('click', () => this._onNodeClick(nodeId));
+      }
+
       this._dotLayer.appendChild(circle);
 
       // Chain decoration for locked nodes.
-      const chainId = `chain-${nodeId}`;
       if (state === 'locked') {
         const chainGroup = this._buildChainIcon(cx, cy + r + 4, r * 1.2);
-        chainGroup.setAttribute('id', chainId);
+        chainGroup.setAttribute('id', `chain-${nodeId}`);
         chainGroup.setAttribute('class', 'chain-decoration');
         this._dotLayer.appendChild(chainGroup);
       }
+
+      // Capital text labels for passed nodes.
+      if (state === 'passed') {
+        const nodeData = this._engine.getNodeData(nodeId);
+        if (nodeData) {
+          const bbox = this._getBbox(nodeId);
+          const isInline = this._shouldRenderInline(bbox);
+          if (isInline) {
+            this._renderInlineLabel(nodeId, cx, cy, nodeData, r);
+          } else {
+            leaderItems.push({ nodeId, cx, cy, nodeData });
+          }
+        }
+      }
+    }
+
+    // Render leader-line column for small states.
+    if (leaderItems.length > 0) {
+      this._renderLeaderColumn(leaderItems);
     }
 
     // Place character at current node.
-    this._placeCharacterAt(this._engine.getCurrentNode());
+    this._placeCharacterAt(currentNode);
+  }
+
+  /**
+   * Returns true if a state/country's bbox is large enough for an inline label.
+   * @param {DOMRect|null} bbox
+   * @returns {boolean}
+   */
+  _shouldRenderInline(bbox) {
+    if (!bbox) return false;
+    if (this._mode === 'us') {
+      return bbox.width >= US_INLINE_THRESHOLD;
+    }
+    return Math.min(bbox.width, bbox.height) >= WORLD_INLINE_THRESHOLD;
+  }
+
+  /**
+   * Render state name + capital inline, below the dot.
+   * @param {string} nodeId
+   * @param {number} cx
+   * @param {number} cy
+   * @param {object} nodeData
+   * @param {number} r dot radius
+   */
+  _renderInlineLabel(nodeId, cx, cy, nodeData, r) {
+    const nameText = svgEl('text', {
+      x: String(cx),
+      y: String(cy + r + 12),
+      class: 'state-name',
+      'text-anchor': 'middle',
+    });
+    nameText.textContent = nodeData.name;
+
+    const capText = svgEl('text', {
+      x: String(cx),
+      y: String(cy + r + 22),
+      class: 'state-capital',
+      'text-anchor': 'middle',
+    });
+    capText.textContent = nodeData.capital;
+
+    this._textLayer.appendChild(nameText);
+    this._textLayer.appendChild(capText);
+  }
+
+  /**
+   * Render a column of leader-line labels for small states.
+   * @param {Array<{nodeId, cx, cy, nodeData}>} items
+   */
+  _renderLeaderColumn(items) {
+    const colX = this._mode === 'us' ? US_LEADER_COL_X : WORLD_LEADER_COL_X;
+    const rowH = 22; // px per entry in viewBox units
+    const startY = 30;
+
+    items.forEach((item, i) => {
+      const labelY = startY + i * rowH;
+      const midY = (item.cy + labelY) / 2;
+
+      // Leader line: from centroid to label.
+      const line = svgEl('path', {
+        class: 'leader-line',
+        d: `M${item.cx},${item.cy} C${colX - 20},${item.cy} ${colX - 20},${labelY} ${colX},${labelY}`,
+      });
+      this._textLayer.appendChild(line);
+
+      // Label text: "State - Capital".
+      const label = svgEl('text', {
+        x: String(colX + 3),
+        y: String(labelY + 3),
+        class: 'state-name',
+        'text-anchor': 'start',
+        'font-size': '8',
+      });
+      label.textContent = `${item.nodeData.name} - ${item.nodeData.capital}`;
+      this._textLayer.appendChild(label);
+    });
   }
 
   /**
@@ -346,7 +480,7 @@ export class Renderer {
   walkCharacterTo(fromId, toId) {
     return new Promise((resolve) => {
       const from = this._getCentroid(fromId);
-      const to = this._getCentroid(toId);
+      const to   = this._getCentroid(toId);
 
       if (!from || !to) {
         this._placeCharacterAt(toId);
@@ -355,12 +489,10 @@ export class Renderer {
 
       const startX = from.cx - 16;
       const startY = from.cy - 16;
-      const endX = to.cx - 16;
-      const endY = to.cy - 16;
+      const endX   = to.cx - 16;
+      const endY   = to.cy - 16;
 
       const startTime = performance.now();
-
-      // Add walking CSS class for animation.
       this._characterImg.classList.add('character-walking');
 
       const tick = (now) => {
@@ -368,11 +500,8 @@ export class Renderer {
         const t = Math.min(elapsed / WALK_DURATION_MS, 1);
         const eased = easeOutQuad(t);
 
-        const x = lerp(startX, endX, eased);
-        const y = lerp(startY, endY, eased);
-
-        this._characterImg.setAttribute('x', String(x));
-        this._characterImg.setAttribute('y', String(y));
+        this._characterImg.setAttribute('x', String(lerp(startX, endX, eased)));
+        this._characterImg.setAttribute('y', String(lerp(startY, endY, eased)));
 
         if (t < 1) {
           requestAnimationFrame(tick);
@@ -400,19 +529,17 @@ export class Renderer {
   flyCharacterTo(fromId, toId) {
     return new Promise((resolve) => {
       const from = this._getCentroid(fromId);
-      const to = this._getCentroid(toId);
+      const to   = this._getCentroid(toId);
 
       if (!from || !to) {
         this._placeCharacterAt(toId);
         return resolve();
       }
 
-      // Fade character out at start.
       this._characterImg.style.opacity = '0';
 
-      // Create plane SVG element inside the SVG.
       const planeGroup = svgEl('g', { class: 'plane-sprite' });
-      const planePath = svgEl('path', {
+      const planePath  = svgEl('path', {
         d: PLANE_PATH_D,
         fill: '#374151',
         stroke: '#6b7280',
@@ -421,51 +548,38 @@ export class Renderer {
       planeGroup.appendChild(planePath);
       this._charLayer.appendChild(planeGroup);
 
-      // Bezier control point: midpoint lifted upward (arc).
       const midX = (from.cx + to.cx) / 2;
       const midY = (from.cy + to.cy) / 2;
-      const dx = to.cx - from.cx;
-      const dy = to.cy - from.cy;
+      const dx   = to.cx - from.cx;
+      const dy   = to.cy - from.cy;
       const dist = Math.sqrt(dx * dx + dy * dy);
-      // Lift control point by ~30% of distance, perpendicular direction.
       const liftAmount = Math.max(30, dist * 0.3);
-      // Use a simple upward lift in screen space.
-      const cpX = midX;
-      const cpY = midY - liftAmount;
+      const cpX  = midX;
+      const cpY  = midY - liftAmount;
 
-      const startTime = performance.now();
-      // Phase 1: fade-out (~150ms), flight (~900ms), fade-in (~150ms).
-      const fadeOutEnd = 150;
+      const startTime  = performance.now();
       const flightStart = 150;
-      const flightEnd = FLY_DURATION_MS - 150;
-      const fadeInEnd = FLY_DURATION_MS;
+      const flightEnd   = FLY_DURATION_MS - 150;
 
       const tick = (now) => {
         const elapsed = now - startTime;
-        const totalT = Math.min(elapsed / FLY_DURATION_MS, 1);
+        const totalT  = Math.min(elapsed / FLY_DURATION_MS, 1);
 
-        // Plane position along quadratic bezier.
         const flightT = Math.min(
           Math.max((elapsed - flightStart) / (flightEnd - flightStart), 0),
           1
         );
         const et = easeOutQuad(flightT);
 
-        // Quadratic bezier: B(t) = (1-t)^2*P0 + 2(1-t)t*CP + t^2*P1
         const bx = Math.pow(1 - et, 2) * from.cx + 2 * (1 - et) * et * cpX + Math.pow(et, 2) * to.cx;
         const by = Math.pow(1 - et, 2) * from.cy + 2 * (1 - et) * et * cpY + Math.pow(et, 2) * to.cy;
 
-        // Rotate plane in direction of travel (derivative of bezier).
         const dtx = 2 * (1 - et) * (cpX - from.cx) + 2 * et * (to.cx - cpX);
         const dty = 2 * (1 - et) * (cpY - from.cy) + 2 * et * (to.cy - cpY);
         const angle = Math.atan2(dty, dtx) * (180 / Math.PI) + 90;
 
-        planeGroup.setAttribute(
-          'transform',
-          `translate(${bx},${by}) rotate(${angle})`
-        );
+        planeGroup.setAttribute('transform', `translate(${bx},${by}) rotate(${angle})`);
 
-        // Character fade-in in last 150ms.
         if (elapsed >= flightEnd) {
           const fadeT = Math.min((elapsed - flightEnd) / 150, 1);
           this._characterImg.style.opacity = String(fadeT);
@@ -474,7 +588,6 @@ export class Renderer {
         if (totalT < 1) {
           requestAnimationFrame(tick);
         } else {
-          // Cleanup.
           this._charLayer.removeChild(planeGroup);
           this._characterImg.style.opacity = '1';
           this._placeCharacterAt(toId);
@@ -502,14 +615,12 @@ export class Renderer {
       banner.textContent = text;
       document.body.appendChild(banner);
 
-      // Trigger slide-in on next frame.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           banner.classList.add('show');
         });
       });
 
-      // After hold time, slide out.
       setTimeout(() => {
         banner.classList.remove('show');
         setTimeout(() => {
@@ -539,7 +650,6 @@ export class Renderer {
       </div>`;
       document.body.appendChild(overlay);
 
-      // Trigger scale-in.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           overlay.classList.add('show');
@@ -584,12 +694,10 @@ export class Renderer {
       return Promise.resolve();
     }
 
-    // Padding + minimum size for microstates.
     const padding = Math.max(bbox.width, bbox.height) * 0.1 + 5;
     let targetW = bbox.width + padding * 2;
     let targetH = bbox.height + padding * 2;
 
-    // Enforce minimum size (30x30) so dots are visible for microstates.
     const minSize = 30;
     if (targetW < minSize) targetW = minSize;
     if (targetH < minSize) targetH = minSize;
@@ -621,7 +729,6 @@ export class Renderer {
    * @returns {Promise<void>}
    */
   _animateViewBox(target, durationMs) {
-    // Cancel any ongoing zoom animation.
     if (this._zoomAnimId) {
       cancelAnimationFrame(this._zoomAnimId);
       this._zoomAnimId = null;
@@ -637,9 +744,9 @@ export class Renderer {
         const eased = easeOutCubic(t);
 
         const vb = {
-          minX: lerp(from.minX, target.minX, eased),
-          minY: lerp(from.minY, target.minY, eased),
-          width: lerp(from.width, target.width, eased),
+          minX:   lerp(from.minX,   target.minX,   eased),
+          minY:   lerp(from.minY,   target.minY,   eased),
+          width:  lerp(from.width,  target.width,  eased),
           height: lerp(from.height, target.height, eased),
         };
 
