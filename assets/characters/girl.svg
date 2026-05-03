@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- girl: pigtails, head, body, skirt, arms, legs, face -->
+
+  <g id="pose-idle">
+    <!-- pigtail left -->
+    <circle cx="25" cy="22" r="5" fill="#8b2fc9"/>
+    <line x1="29" y1="22" x2="34" y2="24" stroke="#3a2818" stroke-width="3" stroke-linecap="round"/>
+    <!-- pigtail right -->
+    <circle cx="55" cy="22" r="5" fill="#8b2fc9"/>
+    <line x1="51" y1="22" x2="46" y2="24" stroke="#3a2818" stroke-width="3" stroke-linecap="round"/>
+    <!-- hair (top) -->
+    <path d="M 29 20 Q 40 11, 51 20 Q 51 14, 40 12 Q 29 14, 29 20 Z" fill="#3a2818"/>
+    <!-- head -->
+    <circle cx="40" cy="27" r="11" fill="#e8b896"/>
+    <!-- ears -->
+    <circle cx="29" cy="28" r="2.5" fill="#d9a07e"/>
+    <circle cx="51" cy="28" r="2.5" fill="#d9a07e"/>
+    <!-- eyes -->
+    <circle cx="36" cy="26" r="1.4" fill="#3a2818"/>
+    <circle cx="44" cy="26" r="1.4" fill="#3a2818"/>
+    <!-- smile -->
+    <path d="M 36 30 Q 40 34, 44 30" stroke="#3a2818" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <!-- hair sides framing face -->
+    <path d="M 29 20 Q 27 28, 29 36" stroke="#3a2818" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M 51 20 Q 53 28, 51 36" stroke="#3a2818" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- body (pink top) -->
+    <rect x="30" y="37" width="20" height="16" rx="4" fill="#ec4899"/>
+    <!-- arms (idle, hanging) -->
+    <line x1="30" y1="41" x2="22" y2="53" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <line x1="50" y1="41" x2="58" y2="53" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <!-- skirt -->
+    <path d="M 28 53 Q 40 58, 52 53 L 54 62 Q 40 68, 26 62 Z" fill="#a855f7"/>
+    <!-- legs (standing) -->
+    <line x1="35" y1="62" x2="34" y2="72" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <line x1="45" y1="62" x2="46" y2="72" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <!-- shoes -->
+    <ellipse cx="33.5" cy="73" rx="4" ry="2" fill="#831843"/>
+    <ellipse cx="46.5" cy="73" rx="4" ry="2" fill="#831843"/>
+  </g>
+
+  <g id="pose-walk" display="none">
+    <!-- pigtail left -->
+    <circle cx="25" cy="22" r="5" fill="#8b2fc9"/>
+    <line x1="29" y1="22" x2="34" y2="24" stroke="#3a2818" stroke-width="3" stroke-linecap="round"/>
+    <!-- pigtail right -->
+    <circle cx="55" cy="22" r="5" fill="#8b2fc9"/>
+    <line x1="51" y1="22" x2="46" y2="24" stroke="#3a2818" stroke-width="3" stroke-linecap="round"/>
+    <!-- hair (top) -->
+    <path d="M 29 20 Q 40 11, 51 20 Q 51 14, 40 12 Q 29 14, 29 20 Z" fill="#3a2818"/>
+    <!-- head -->
+    <circle cx="40" cy="27" r="11" fill="#e8b896"/>
+    <!-- ears -->
+    <circle cx="29" cy="28" r="2.5" fill="#d9a07e"/>
+    <circle cx="51" cy="28" r="2.5" fill="#d9a07e"/>
+    <!-- eyes -->
+    <circle cx="36" cy="26" r="1.4" fill="#3a2818"/>
+    <circle cx="44" cy="26" r="1.4" fill="#3a2818"/>
+    <!-- smile -->
+    <path d="M 36 30 Q 40 34, 44 30" stroke="#3a2818" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <!-- hair sides -->
+    <path d="M 29 20 Q 27 28, 29 36" stroke="#3a2818" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M 51 20 Q 53 28, 51 36" stroke="#3a2818" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- body (pink top) -->
+    <rect x="30" y="37" width="20" height="16" rx="4" fill="#ec4899"/>
+    <!-- arms swinging (left forward, right back) -->
+    <line x1="30" y1="41" x2="18" y2="51" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <line x1="50" y1="41" x2="62" y2="51" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <!-- skirt -->
+    <path d="M 28 53 Q 40 58, 52 53 L 54 62 Q 40 68, 26 62 Z" fill="#a855f7"/>
+    <!-- legs walking (left forward, right back) -->
+    <line x1="35" y1="62" x2="28" y2="72" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <line x1="45" y1="62" x2="52" y2="72" stroke="#e8b896" stroke-width="5" stroke-linecap="round"/>
+    <!-- shoes -->
+    <ellipse cx="27.5" cy="73" rx="4" ry="2" fill="#831843"/>
+    <ellipse cx="52.5" cy="73" rx="4" ry="2" fill="#831843"/>
+  </g>
+</svg>

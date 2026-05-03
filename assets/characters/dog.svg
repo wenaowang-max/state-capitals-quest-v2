@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- dog: floppy ears, round head, tongue, body, tail, four legs -->
+
+  <g id="pose-idle">
+    <!-- tail (up and wagging) -->
+    <path d="M 52 46 Q 62 38, 64 30" stroke="#c8894e" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- body -->
+    <ellipse cx="40" cy="52" rx="16" ry="12" fill="#d4a574"/>
+    <!-- front legs (standing) -->
+    <line x1="32" y1="62" x2="30" y2="73" stroke="#c8894e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="48" y1="62" x2="50" y2="73" stroke="#c8894e" stroke-width="5" stroke-linecap="round"/>
+    <!-- paws -->
+    <ellipse cx="29.5" cy="74" rx="4" ry="2" fill="#b8794e"/>
+    <ellipse cx="50.5" cy="74" rx="4" ry="2" fill="#b8794e"/>
+    <!-- neck -->
+    <rect x="35" y="34" width="10" height="8" rx="3" fill="#d4a574"/>
+    <!-- collar -->
+    <rect x="34" y="37" width="12" height="4" rx="2" fill="#dc2626"/>
+    <!-- head (round) -->
+    <circle cx="40" cy="28" r="13" fill="#d4a574"/>
+    <!-- floppy ear left -->
+    <ellipse cx="26" cy="31" rx="6" ry="9" fill="#c8894e" transform="rotate(-10, 26, 31)"/>
+    <!-- floppy ear right -->
+    <ellipse cx="54" cy="31" rx="6" ry="9" fill="#c8894e" transform="rotate(10, 54, 31)"/>
+    <!-- snout -->
+    <ellipse cx="40" cy="32" rx="7" ry="5" fill="#e8c09a"/>
+    <!-- nose -->
+    <ellipse cx="40" cy="29" rx="3" ry="2" fill="#3a2818"/>
+    <!-- eyes -->
+    <circle cx="34" cy="24" r="2" fill="#3a2818"/>
+    <circle cx="46" cy="24" r="2" fill="#3a2818"/>
+    <!-- eye shine -->
+    <circle cx="35" cy="23" r="0.7" fill="white"/>
+    <circle cx="47" cy="23" r="0.7" fill="white"/>
+    <!-- tongue out -->
+    <ellipse cx="40" cy="36" rx="3" ry="4" fill="#f87171"/>
+    <line x1="40" y1="36" x2="40" y2="37" stroke="#e85555" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <g id="pose-walk" display="none">
+    <!-- tail (raised, slightly different angle) -->
+    <path d="M 52 46 Q 65 40, 68 28" stroke="#c8894e" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- body -->
+    <ellipse cx="40" cy="52" rx="16" ry="12" fill="#d4a574"/>
+    <!-- front legs walking (left forward, right back) -->
+    <line x1="32" y1="62" x2="24" y2="73" stroke="#c8894e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="48" y1="62" x2="56" y2="73" stroke="#c8894e" stroke-width="5" stroke-linecap="round"/>
+    <!-- paws -->
+    <ellipse cx="23.5" cy="74" rx="4" ry="2" fill="#b8794e"/>
+    <ellipse cx="56.5" cy="74" rx="4" ry="2" fill="#b8794e"/>
+    <!-- neck -->
+    <rect x="35" y="34" width="10" height="8" rx="3" fill="#d4a574"/>
+    <!-- collar -->
+    <rect x="34" y="37" width="12" height="4" rx="2" fill="#dc2626"/>
+    <!-- head -->
+    <circle cx="40" cy="28" r="13" fill="#d4a574"/>
+    <!-- floppy ear left -->
+    <ellipse cx="26" cy="31" rx="6" ry="9" fill="#c8894e" transform="rotate(-10, 26, 31)"/>
+    <!-- floppy ear right -->
+    <ellipse cx="54" cy="31" rx="6" ry="9" fill="#c8894e" transform="rotate(10, 54, 31)"/>
+    <!-- snout -->
+    <ellipse cx="40" cy="32" rx="7" ry="5" fill="#e8c09a"/>
+    <!-- nose -->
+    <ellipse cx="40" cy="29" rx="3" ry="2" fill="#3a2818"/>
+    <!-- eyes -->
+    <circle cx="34" cy="24" r="2" fill="#3a2818"/>
+    <circle cx="46" cy="24" r="2" fill="#3a2818"/>
+    <!-- eye shine -->
+    <circle cx="35" cy="23" r="0.7" fill="white"/>
+    <circle cx="47" cy="23" r="0.7" fill="white"/>
+    <!-- tongue (slightly different position for walk) -->
+    <ellipse cx="41" cy="36" rx="3" ry="4" fill="#f87171"/>
+    <line x1="41" y1="36" x2="41" y2="37" stroke="#e85555" stroke-width="1" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- robot: antenna, square head with display, boxy body, arms, legs -->
+
+  <g id="pose-idle">
+    <!-- antenna base -->
+    <rect x="38" y="6" width="4" height="8" rx="2" fill="#8a9bb0"/>
+    <!-- antenna ball -->
+    <circle cx="40" cy="5" r="3.5" fill="#facc15"/>
+    <!-- head (rounded square) -->
+    <rect x="25" y="13" width="30" height="24" rx="6" fill="#a8b5c2"/>
+    <!-- head highlight -->
+    <rect x="27" y="15" width="26" height="20" rx="4" fill="#bcc8d4"/>
+    <!-- eyes (LED style) -->
+    <rect x="30" y="19" width="8" height="6" rx="2" fill="#0ea5e9"/>
+    <rect x="42" y="19" width="8" height="6" rx="2" fill="#0ea5e9"/>
+    <!-- eye glow -->
+    <rect x="31" y="20" width="6" height="4" rx="1" fill="#7dd3fc"/>
+    <rect x="43" y="20" width="6" height="4" rx="1" fill="#7dd3fc"/>
+    <!-- mouth display (small screen) -->
+    <rect x="32" y="28" width="16" height="6" rx="2" fill="#1e293b"/>
+    <!-- smile pixels on display -->
+    <rect x="34" y="31" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="37" y="30" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="40" y="30" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="43" y="31" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <!-- neck connector -->
+    <rect x="37" y="37" width="6" height="4" rx="1" fill="#8a9bb0"/>
+    <!-- body (boxy torso) -->
+    <rect x="24" y="40" width="32" height="22" rx="5" fill="#a8b5c2"/>
+    <!-- body highlight -->
+    <rect x="26" y="42" width="28" height="18" rx="3" fill="#bcc8d4"/>
+    <!-- chest button -->
+    <circle cx="40" cy="48" r="4" fill="#dc2626"/>
+    <circle cx="40" cy="48" r="2.5" fill="#ef4444"/>
+    <!-- chest vents -->
+    <rect x="28" y="55" width="10" height="2" rx="1" fill="#8a9bb0"/>
+    <rect x="28" y="58" width="10" height="2" rx="1" fill="#8a9bb0"/>
+    <!-- arms (idle, hanging) -->
+    <rect x="14" y="41" width="10" height="6" rx="3" fill="#a8b5c2"/>
+    <rect x="56" y="41" width="10" height="6" rx="3" fill="#a8b5c2"/>
+    <!-- hands -->
+    <circle cx="13" cy="50" r="4" fill="#8a9bb0"/>
+    <circle cx="67" cy="50" r="4" fill="#8a9bb0"/>
+    <!-- legs (standing) -->
+    <rect x="29" y="62" width="9" height="10" rx="3" fill="#8a9bb0"/>
+    <rect x="42" y="62" width="9" height="10" rx="3" fill="#8a9bb0"/>
+    <!-- feet -->
+    <rect x="27" y="70" width="13" height="5" rx="2" fill="#6b7a8d"/>
+    <rect x="40" y="70" width="13" height="5" rx="2" fill="#6b7a8d"/>
+  </g>
+
+  <g id="pose-walk" display="none">
+    <!-- antenna base -->
+    <rect x="38" y="6" width="4" height="8" rx="2" fill="#8a9bb0"/>
+    <!-- antenna ball (blinking yellow for walk) -->
+    <circle cx="40" cy="5" r="3.5" fill="#f97316"/>
+    <!-- head -->
+    <rect x="25" y="13" width="30" height="24" rx="6" fill="#a8b5c2"/>
+    <rect x="27" y="15" width="26" height="20" rx="4" fill="#bcc8d4"/>
+    <!-- eyes -->
+    <rect x="30" y="19" width="8" height="6" rx="2" fill="#0ea5e9"/>
+    <rect x="42" y="19" width="8" height="6" rx="2" fill="#0ea5e9"/>
+    <rect x="31" y="20" width="6" height="4" rx="1" fill="#7dd3fc"/>
+    <rect x="43" y="20" width="6" height="4" rx="1" fill="#7dd3fc"/>
+    <!-- mouth display -->
+    <rect x="32" y="28" width="16" height="6" rx="2" fill="#1e293b"/>
+    <!-- smile pixels -->
+    <rect x="34" y="31" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="37" y="30" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="40" y="30" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <rect x="43" y="31" width="2" height="2" rx="0.5" fill="#4ade80"/>
+    <!-- neck -->
+    <rect x="37" y="37" width="6" height="4" rx="1" fill="#8a9bb0"/>
+    <!-- body -->
+    <rect x="24" y="40" width="32" height="22" rx="5" fill="#a8b5c2"/>
+    <rect x="26" y="42" width="28" height="18" rx="3" fill="#bcc8d4"/>
+    <circle cx="40" cy="48" r="4" fill="#dc2626"/>
+    <circle cx="40" cy="48" r="2.5" fill="#ef4444"/>
+    <rect x="28" y="55" width="10" height="2" rx="1" fill="#8a9bb0"/>
+    <rect x="28" y="58" width="10" height="2" rx="1" fill="#8a9bb0"/>
+    <!-- arms (walking: left arm forward/up, right arm back) -->
+    <rect x="11" y="37" width="10" height="6" rx="3" fill="#a8b5c2" transform="rotate(-20, 16, 40)"/>
+    <rect x="56" y="44" width="10" height="6" rx="3" fill="#a8b5c2" transform="rotate(20, 61, 47)"/>
+    <!-- hands -->
+    <circle cx="11" cy="46" r="4" fill="#8a9bb0"/>
+    <circle cx="69" cy="52" r="4" fill="#8a9bb0"/>
+    <!-- legs walking (left forward, right back) -->
+    <rect x="29" y="62" width="9" height="10" rx="3" fill="#8a9bb0" transform="rotate(-15, 33, 67)"/>
+    <rect x="42" y="62" width="9" height="10" rx="3" fill="#8a9bb0" transform="rotate(15, 47, 67)"/>
+    <!-- feet -->
+    <rect x="23" y="70" width="13" height="5" rx="2" fill="#6b7a8d"/>
+    <rect x="44" y="70" width="13" height="5" rx="2" fill="#6b7a8d"/>
+  </g>
+</svg>
