@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Module Tests</title>
+  <style>
+    body { font-family: monospace; padding: 1.5rem; background: #111; color: #eee; }
+    h1 { margin-bottom: 1rem; font-size: 1.2rem; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    .summary { margin-top: 1.5rem; font-size: 1.1rem; font-weight: bold; }
+    pre { margin: 0; display: inline; }
+  </style>
+</head>
+<body>
+  <h1>Quiz Module - Browser Test</h1>
+  <div id="output"></div>
+  <div id="summary" class="summary"></div>
+
+  <script type="module">
+    import { normalizeAnswer, levenshtein, checkAnswer, generateQuestion } from '../js/quiz.js';
+
+    const out = document.getElementById('output');
+    const summaryEl = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message || 'assertion failed');
+    }
+
+    function assertEqual(actual, expected, label) {
+      if (actual !== expected) {
+        throw new Error(`Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)} — ${label}`);
+      }
+    }
+
+    function runTest(name, fn) {
+      try {
+        fn();
+        out.insertAdjacentHTML('beforeend',
+          `<div class="pass">PASS  ${name}</div>`);
+        passed++;
+      } catch (e) {
+        out.insertAdjacentHTML('beforeend',
+          `<div class="fail">FAIL  ${name}<br><pre>  ${e.message}</pre></div>`);
+        failed++;
+      }
+    }
+
+    // Load data
+    const [us, world] = await Promise.all([
+      fetch('../data/us.json').then(r => r.json()),
+      fetch('../data/world.json').then(r => r.json()),
+    ]);
+
+    runTest('normalizeAnswer lowercases and strips punctuation', () => {
+      assertEqual(normalizeAnswer(' Phoenix! '), 'phoenix', 'Phoenix!');
+      assertEqual(normalizeAnswer('St. Paul'), 'st paul', 'St. Paul');
+    });
+
+    runTest('normalizeAnswer preserves unicode letters', () => {
+      assertEqual(normalizeAnswer('Sao Paulo'), 'sao paulo', 'no accent');
+    });
+
+    runTest('levenshtein distance', () => {
+      assertEqual(levenshtein('phoenix', 'phoenix'), 0, 'same');
+      assertEqual(levenshtein('phoenix', 'phenix'), 1, '1 away');
+      assertEqual(levenshtein('phoenix', 'phaenex'), 2, '2 away');
+    });
+
+    runTest('checkAnswer easy exact match', () => {
+      assert(checkAnswer('Phoenix', 'Phoenix', 'easy'), 'exact match');
+      assert(checkAnswer('phoenix', 'Phoenix', 'easy'), 'case insensitive');
+      assert(!checkAnswer('phenix', 'Phoenix', 'easy'), 'typo rejected');
+    });
+
+    runTest('checkAnswer hard tolerates 1-char typo', () => {
+      assert(checkAnswer('phenix', 'Phoenix', 'hard'), '1 typo accepted');
+      assert(checkAnswer('PHOENIX', 'Phoenix', 'hard'), 'case ok');
+      assert(!checkAnswer('phaenex', 'Phoenix', 'hard'), '2 typos rejected');
+    });
+
+    runTest('generateQuestion easy: type, 4 unique choices, correct included', () => {
+      const q = generateQuestion(us.nodes.AZ, 'easy', us);
+      assertEqual(q.type, 'mc', 'type');
+      assertEqual(q.choices.length, 4, 'length');
+      assert(q.choices.includes('Phoenix'), 'correct in choices');
+      assertEqual(new Set(q.choices).size, 4, 'unique');
+      assertEqual(q.correctAnswer, 'Phoenix', 'correctAnswer');
+    });
+
+    runTest('generateQuestion medium: shape-mc with shapeNodeId AZ', () => {
+      const q = generateQuestion(us.nodes.AZ, 'medium', us);
+      assertEqual(q.type, 'shape-mc', 'type');
+      assertEqual(q.shapeNodeId, 'AZ', 'shapeNodeId');
+      assertEqual(q.choices.length, 4, 'choices length');
+    });
+
+    runTest('generateQuestion medium world: iso3 as shapeNodeId', () => {
+      const q = generateQuestion(world.nodes.FRA, 'medium', world);
+      assertEqual(q.shapeNodeId, 'FRA', 'FRA iso3');
+    });
+
+    runTest('generateQuestion hard: type, no choices', () => {
+      const q = generateQuestion(us.nodes.AZ, 'hard', us);
+      assertEqual(q.type, 'type', 'type');
+      assertEqual(q.choices, undefined, 'no choices');
+    });
+
+    runTest('distractors prefer same region (50 trials)', () => {
+      let neCount = 0;
+      for (let i = 0; i < 50; i++) {
+        const q = generateQuestion(us.nodes.ME, 'easy', us);
+        const distractors = q.choices.filter(c => c !== 'Augusta');
+        for (const d of distractors) {
+          const node = Object.values(us.nodes).find(n => n.capital === d);
+          if (node?.region === 'New England') neCount++;
+        }
+      }
+      assert(neCount >= 90, `expected >=90 NE distractors, got ${neCount}`);
+    });
+
+    runTest('all US nodes generate questions without crashing', () => {
+      for (const code of Object.keys(us.nodes)) {
+        for (const diff of ['easy', 'medium', 'hard']) {
+          const q = generateQuestion(us.nodes[code], diff, us);
+          assert(q.correctAnswer === us.nodes[code].capital, `${code}/${diff}`);
+        }
+      }
+    });
+
+    runTest('all world nodes generate questions without crashing', () => {
+      for (const iso of Object.keys(world.nodes)) {
+        for (const diff of ['easy', 'medium', 'hard']) {
+          const q = generateQuestion(world.nodes[iso], diff, world);
+          assert(q.correctAnswer === world.nodes[iso].capital, `${iso}/${diff}`);
+        }
+      }
+    });
+
+    runTest('DC capstone node: correct answer all difficulties', () => {
+      for (const diff of ['easy', 'medium', 'hard']) {
+        const q = generateQuestion(us.nodes.DC, diff, us);
+        assertEqual(q.correctAnswer, 'Washington, D.C.', diff);
+      }
+    });
+
+    const total = passed + failed;
+    summaryEl.textContent = `${passed}/${total} tests passed${failed > 0 ? ` — ${failed} FAILED` : ''}`;
+    summaryEl.style.color = failed > 0 ? '#f87171' : '#4ade80';
+  </script>
+</body>
+</html>
