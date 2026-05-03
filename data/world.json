@@ -341,7 +341,7 @@
       "iso3": "NLD",
       "adjacent": ["DEU", "BEL"],
       "isIsland": false,
-      "note": "Amsterdam is the constitutional capital; The Hague is the seat of government."
+      "note": "Amsterdam is the official capital, but most government offices are in The Hague."
     },
     "BEL": {
       "name": "Belgium",
@@ -454,7 +454,7 @@
       "iso3": "XKX",
       "adjacent": ["SRB", "MNE", "ALB", "MKD"],
       "isIsland": false,
-      "note": "Listed separately per US K-12 textbook convention. XKX is the provisional ISO code."
+      "note": "Listed as a separate country in most US school textbooks."
     },
     "MNE": {
       "name": "Montenegro",
@@ -812,7 +812,7 @@
       "iso3": "ZAF",
       "adjacent": ["NAM", "BWA", "ZWE", "MOZ", "SWZ", "LSO"],
       "isIsland": false,
-      "note": "Pretoria is the executive capital. Cape Town is the legislative capital; Bloemfontein is the judicial capital."
+      "note": "South Africa has three capitals. Pretoria is where the president works. Cape Town is where the lawmakers meet. Bloemfontein is where the top court is."
     },
     "LSO": {
       "name": "Lesotho",
@@ -933,7 +933,7 @@
       "iso3": "CIV",
       "adjacent": ["GHA", "BFA", "MLI", "GIN", "LBR"],
       "isIsland": false,
-      "note": "Yamoussoukro is the official capital. Abidjan is the economic capital and seat of government."
+      "note": "Yamoussoukro is the official capital, but Abidjan is the largest city and is where most government offices are."
     },
     "LBR": {
       "name": "Liberia",
@@ -1014,7 +1014,7 @@
       "iso3": "ESH",
       "adjacent": ["MAR", "DZA", "MRT"],
       "isIsland": false,
-      "note": "Contested territory. Listed separately per US K-12 textbook convention. Administered mainly by Morocco."
+      "note": "People disagree about who runs this place. It is listed separately in most US school textbooks. Morocco controls most of the land."
     },
     "CPV": {
       "name": "Cape Verde",
@@ -1095,7 +1095,7 @@
       "iso3": "ISR",
       "adjacent": ["EGY", "JOR", "PSE", "LBN", "SYR"],
       "isIsland": false,
-      "note": "West Jerusalem is internationally recognized as the capital. East Jerusalem is contested."
+      "note": "Jerusalem is the capital Israel uses. Different countries have different opinions about this, and it is one of the most debated topics in world geography."
     },
     "PSE": {
       "name": "Palestine",
@@ -1105,7 +1105,7 @@
       "adjacent": ["ISR", "EGY", "JOR", "LBN"],
       "isIsland": false,
       "de_facto_capital": "Ramallah",
-      "note": "East Jerusalem is the claimed capital. Ramallah serves as the de facto administrative center."
+      "note": "East Jerusalem is the capital that Palestinian leaders say should be theirs. Most day-to-day government work happens in Ramallah."
     },
     "LBN": {
       "name": "Lebanon",
@@ -1250,7 +1250,7 @@
       "iso3": "LKA",
       "adjacent": [],
       "isIsland": true,
-      "note": "Sri Jayawardenepura Kotte is the official legislative capital. Colombo is the commercial capital."
+      "note": "Sri Jayawardenepura Kotte is the official capital. Colombo, right next door, is the largest city and business center."
     },
     "MDV": {
       "name": "Maldives",
@@ -1267,7 +1267,7 @@
       "iso3": "KAZ",
       "adjacent": ["RUS", "CHN", "KGZ", "UZB", "TKM"],
       "isIsland": false,
-      "note": "Capital was renamed from Almaty to Astana, then Nur-Sultan, then back to Astana in 2022."
+      "note": "The capital used to be Almaty. It moved to this city in 1997 and has been renamed a few times. Since 2022 the name is Astana again."
     },
     "TKM": {
       "name": "Turkmenistan",
@@ -1428,7 +1428,8 @@
       "continent": "Asia",
       "iso3": "IDN",
       "adjacent": ["MYS", "PNG", "TLS"],
-      "isIsland": true
+      "isIsland": true,
+      "note": "Jakarta has been the capital for a long time. Indonesia is building a brand-new capital city called Nusantara, but the move is still in progress as of 2026. Most school materials still list Jakarta."
     },
     "TLS": {
       "name": "Timor-Leste",
@@ -1589,7 +1590,7 @@
       "iso3": "BOL",
       "adjacent": ["CHL", "ARG", "PRY", "BRA", "PER"],
       "isIsland": false,
-      "note": "Sucre is the constitutional capital. La Paz is the seat of government."
+      "note": "Sucre is the official capital. La Paz is where most government work happens."
     },
     "BRA": {
       "name": "Brazil",
