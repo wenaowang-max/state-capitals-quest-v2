@@ -1,0 +1,660 @@
+/**
+ * render.js - Renderer class for State Capitals Quest v2.
+ *
+ * Owns the visible game surface: paints dot indicators, animates the character
+ * avatar, displays region banners, handles zoom transitions in world mode.
+ *
+ * Does NOT own quiz UI, mode picker, or game logic. Reads WalkEngine state and paints.
+ * All animation methods return Promises so callers can await them.
+ *
+ * No external dependencies. Vanilla DOM + SVG only. ES module syntax.
+ */
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const DOT_RADIUS_US = 8;
+const DOT_RADIUS_WORLD = 4;
+
+const COLOR_LOCKED = '#9ca3af';
+const COLOR_UNLOCKED = '#ef4444';
+const COLOR_COMPLETED = '#fbbf24';
+
+const WALK_DURATION_MS = 600;
+const FLY_DURATION_MS = 1200;
+const BANNER_HOLD_MS = 1500;
+const BANNER_SLIDE_MS = 400;
+const STAR_HOLD_MS = 2500;
+const ZOOM_DURATION_MS = 800;
+
+// Inline plane SVG path (small silhouette).
+const PLANE_PATH_D =
+  'M0,-8 L5,4 L1,2 L0,8 L-1,2 L-5,4 Z';
+
+// ---------------------------------------------------------------------------
+// Easing helpers
+// ---------------------------------------------------------------------------
+
+/** t in [0,1] -> easeOutQuad value */
+function easeOutQuad(t) {
+  return 1 - (1 - t) * (1 - t);
+}
+
+/** t in [0,1] -> easeOutCubic value */
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+/** Linear interpolate. */
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+// ---------------------------------------------------------------------------
+// SVG namespace helper
+// ---------------------------------------------------------------------------
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, v);
+  }
+  return el;
+}
+
+// ---------------------------------------------------------------------------
+// Parse/format viewBox
+// ---------------------------------------------------------------------------
+
+function parseViewBox(str) {
+  const parts = str.trim().split(/[\s,]+/).map(Number);
+  return { minX: parts[0], minY: parts[1], width: parts[2], height: parts[3] };
+}
+
+function formatViewBox(vb) {
+  return `${vb.minX} ${vb.minY} ${vb.width} ${vb.height}`;
+}
+
+// ---------------------------------------------------------------------------
+// Renderer class
+// ---------------------------------------------------------------------------
+
+export class Renderer {
+  /**
+   * @param {object} options
+   * @param {SVGSVGElement} options.svgElement - The inline SVG element in the DOM.
+   * @param {SVGImageElement} options.characterImg - An <image> inside the SVG for the character.
+   * @param {object} options.dataset - Parsed us.json or world.json.
+   * @param {WalkEngine} options.walkEngine - The WalkEngine instance.
+   */
+  constructor({ svgElement, characterImg, dataset, walkEngine }) {
+    if (!svgElement) throw new Error('Renderer: svgElement is required.');
+    if (!characterImg) throw new Error('Renderer: characterImg is required.');
+    if (!dataset) throw new Error('Renderer: dataset is required.');
+    if (!walkEngine) throw new Error('Renderer: walkEngine is required.');
+
+    this._svg = svgElement;
+    this._characterImg = characterImg;
+    this._dataset = dataset;
+    this._engine = walkEngine;
+    this._mode = dataset.mode === 'us' ? 'us' : 'world';
+
+    // Pre-compute the original viewBox for zoom-out.
+    this._originalViewBox = parseViewBox(svgElement.getAttribute('viewBox') || '0 0 960 600');
+
+    // Dot radius depends on mode.
+    this._dotRadius = this._mode === 'us' ? DOT_RADIUS_US : DOT_RADIUS_WORLD;
+
+    // Build centroid map. Must be called after SVG is mounted in DOM.
+    this._centroidById = {};
+    this._buildCentroids();
+
+    // Create dot layer and character layer inside the SVG.
+    this._dotLayer = svgEl('g', { class: 'dot-layer' });
+    this._charLayer = svgEl('g', { class: 'character-layer' });
+
+    // Append layers - dots first, then character on top.
+    this._svg.appendChild(this._dotLayer);
+    this._svg.appendChild(this._charLayer);
+
+    // Move characterImg into the character layer so it renders on top.
+    if (characterImg.parentNode !== this._charLayer) {
+      this._charLayer.appendChild(characterImg);
+    }
+
+    // Avatar name (default: boy).
+    this._avatarName = 'boy';
+
+    // Zoom animation tracking.
+    this._currentViewBox = { ...this._originalViewBox };
+    this._zoomAnimId = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Centroid computation
+  // ---------------------------------------------------------------------------
+
+  _buildCentroids() {
+    const nodes = this._dataset.nodes;
+    for (const nodeId of Object.keys(nodes)) {
+      const pathId = this._getPathId(nodeId);
+      const pathEl = this._svg.querySelector(`#${CSS.escape(pathId)}`);
+      if (!pathEl) {
+        console.warn(`Renderer: no SVG path found for id="${pathId}" (node=${nodeId})`);
+        continue;
+      }
+      try {
+        const bbox = pathEl.getBBox();
+        this._centroidById[nodeId] = {
+          cx: bbox.x + bbox.width / 2,
+          cy: bbox.y + bbox.height / 2,
+        };
+      } catch (e) {
+        console.warn(`Renderer: getBBox() failed for "${pathId}":`, e);
+      }
+    }
+  }
+
+  /** Returns the SVG path id for a node. */
+  _getPathId(nodeId) {
+    if (this._mode === 'us') {
+      return `state-${nodeId}`;
+    }
+    // World mode: use iso3 field.
+    const node = this._dataset.nodes[nodeId];
+    const iso3 = (node && node.iso3) ? node.iso3 : nodeId;
+    return `country-${iso3}`;
+  }
+
+  /** Returns centroid or null. Logs warning if missing. */
+  _getCentroid(nodeId) {
+    const c = this._centroidById[nodeId];
+    if (!c) {
+      console.warn(`Renderer: no centroid for node "${nodeId}"`);
+    }
+    return c || null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Avatar
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Updates the character image href.
+   * @param {'boy'|'girl'|'dog'|'robot'} name
+   */
+  setCharacterAvatar(name) {
+    this._avatarName = name;
+    const href = `assets/characters/${name}.svg`;
+    this._characterImg.setAttribute('href', href);
+    // Set dimensions to 32x32 (viewBox 0 0 80 80, rendered at 32px).
+    this._characterImg.setAttribute('width', '32');
+    this._characterImg.setAttribute('height', '32');
+  }
+
+  // ---------------------------------------------------------------------------
+  // paintNodeStates
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Reads walkEngine state for every node and paints dots and chain decorations.
+   * Also places the character at the currentNode's centroid.
+   */
+  paintNodeStates() {
+    // Clear existing dot layer content.
+    while (this._dotLayer.firstChild) {
+      this._dotLayer.removeChild(this._dotLayer.firstChild);
+    }
+
+    const nodes = this._dataset.nodes;
+
+    for (const nodeId of Object.keys(nodes)) {
+      const centroid = this._getCentroid(nodeId);
+      if (!centroid) continue;
+
+      const state = this._engine.getNodeState(nodeId);
+      const { cx, cy } = centroid;
+
+      // Draw the dot.
+      const r = this._dotRadius;
+      const fillColor =
+        state === 'completed' ? COLOR_COMPLETED :
+        state === 'unlocked'  ? COLOR_UNLOCKED :
+        COLOR_LOCKED;
+
+      const circle = svgEl('circle', {
+        id: `dot-${nodeId}`,
+        class: 'dot',
+        cx: String(cx),
+        cy: String(cy),
+        r: String(r),
+        fill: fillColor,
+        stroke: '#fff',
+        'stroke-width': '0.8',
+      });
+      this._dotLayer.appendChild(circle);
+
+      // Chain decoration for locked nodes.
+      const chainId = `chain-${nodeId}`;
+      if (state === 'locked') {
+        const chainGroup = this._buildChainIcon(cx, cy + r + 4, r * 1.2);
+        chainGroup.setAttribute('id', chainId);
+        chainGroup.setAttribute('class', 'chain-decoration');
+        this._dotLayer.appendChild(chainGroup);
+      }
+    }
+
+    // Place character at current node.
+    this._placeCharacterAt(this._engine.getCurrentNode());
+  }
+
+  /**
+   * Builds a simple lock+chain SVG group centered at (cx, cy).
+   */
+  _buildChainIcon(cx, cy, size) {
+    const s = size * 0.8;
+    const group = svgEl('g', {
+      transform: `translate(${cx},${cy})`,
+      class: 'chain-decoration',
+    });
+
+    // Lock body.
+    const body = svgEl('rect', {
+      x: String(-s / 2),
+      y: String(-s / 3),
+      width: String(s),
+      height: String(s * 0.7),
+      rx: String(s * 0.15),
+      fill: '#6b7280',
+      opacity: '0.85',
+    });
+
+    // Lock shackle (arc).
+    const shackle = svgEl('path', {
+      d: `M${-s * 0.25},${-s * 0.33} a${s * 0.25},${s * 0.35} 0 0,1 ${s * 0.5},0`,
+      fill: 'none',
+      stroke: '#6b7280',
+      'stroke-width': String(s * 0.18),
+      opacity: '0.85',
+    });
+
+    group.appendChild(shackle);
+    group.appendChild(body);
+    return group;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Highlight helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Adds a pulsing yellow stroke to the map path for nodeId.
+   * @param {string} nodeId
+   */
+  highlightNode(nodeId) {
+    const pathId = this._getPathId(nodeId);
+    const pathEl = this._svg.querySelector(`#${CSS.escape(pathId)}`);
+    if (!pathEl) {
+      console.warn(`Renderer.highlightNode: no path for "${pathId}"`);
+      return;
+    }
+    pathEl.classList.add('path-highlight');
+  }
+
+  /**
+   * Removes highlight from a node's map path.
+   * @param {string} nodeId
+   */
+  unhighlightNode(nodeId) {
+    const pathId = this._getPathId(nodeId);
+    const pathEl = this._svg.querySelector(`#${CSS.escape(pathId)}`);
+    if (!pathEl) return;
+    pathEl.classList.remove('path-highlight');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Character placement
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Positions the character image centered at the node's centroid.
+   * @param {string} nodeId
+   */
+  _placeCharacterAt(nodeId) {
+    const centroid = this._getCentroid(nodeId);
+    if (!centroid) return;
+    const { cx, cy } = centroid;
+    // Center the 32x32 image on the centroid.
+    this._characterImg.setAttribute('x', String(cx - 16));
+    this._characterImg.setAttribute('y', String(cy - 16));
+    this._characterImg.removeAttribute('transform');
+  }
+
+  // ---------------------------------------------------------------------------
+  // walkCharacterTo
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Animates the character walking from fromId's centroid to toId's centroid.
+   * @param {string} fromId
+   * @param {string} toId
+   * @returns {Promise<void>}
+   */
+  walkCharacterTo(fromId, toId) {
+    return new Promise((resolve) => {
+      const from = this._getCentroid(fromId);
+      const to = this._getCentroid(toId);
+
+      if (!from || !to) {
+        this._placeCharacterAt(toId);
+        return resolve();
+      }
+
+      const startX = from.cx - 16;
+      const startY = from.cy - 16;
+      const endX = to.cx - 16;
+      const endY = to.cy - 16;
+
+      const startTime = performance.now();
+
+      // Add walking CSS class for animation.
+      this._characterImg.classList.add('character-walking');
+
+      const tick = (now) => {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / WALK_DURATION_MS, 1);
+        const eased = easeOutQuad(t);
+
+        const x = lerp(startX, endX, eased);
+        const y = lerp(startY, endY, eased);
+
+        this._characterImg.setAttribute('x', String(x));
+        this._characterImg.setAttribute('y', String(y));
+
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          this._characterImg.classList.remove('character-walking');
+          resolve();
+        }
+      };
+
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // flyCharacterTo
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Animates a plane hop from fromId to toId. Character fades out, plane travels
+   * a curved bezier path, character fades back in.
+   * @param {string} fromId
+   * @param {string} toId
+   * @returns {Promise<void>}
+   */
+  flyCharacterTo(fromId, toId) {
+    return new Promise((resolve) => {
+      const from = this._getCentroid(fromId);
+      const to = this._getCentroid(toId);
+
+      if (!from || !to) {
+        this._placeCharacterAt(toId);
+        return resolve();
+      }
+
+      // Fade character out at start.
+      this._characterImg.style.opacity = '0';
+
+      // Create plane SVG element inside the SVG.
+      const planeGroup = svgEl('g', { class: 'plane-sprite' });
+      const planePath = svgEl('path', {
+        d: PLANE_PATH_D,
+        fill: '#374151',
+        stroke: '#6b7280',
+        'stroke-width': '0.5',
+      });
+      planeGroup.appendChild(planePath);
+      this._charLayer.appendChild(planeGroup);
+
+      // Bezier control point: midpoint lifted upward (arc).
+      const midX = (from.cx + to.cx) / 2;
+      const midY = (from.cy + to.cy) / 2;
+      const dx = to.cx - from.cx;
+      const dy = to.cy - from.cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      // Lift control point by ~30% of distance, perpendicular direction.
+      const liftAmount = Math.max(30, dist * 0.3);
+      // Use a simple upward lift in screen space.
+      const cpX = midX;
+      const cpY = midY - liftAmount;
+
+      const startTime = performance.now();
+      // Phase 1: fade-out (~150ms), flight (~900ms), fade-in (~150ms).
+      const fadeOutEnd = 150;
+      const flightStart = 150;
+      const flightEnd = FLY_DURATION_MS - 150;
+      const fadeInEnd = FLY_DURATION_MS;
+
+      const tick = (now) => {
+        const elapsed = now - startTime;
+        const totalT = Math.min(elapsed / FLY_DURATION_MS, 1);
+
+        // Plane position along quadratic bezier.
+        const flightT = Math.min(
+          Math.max((elapsed - flightStart) / (flightEnd - flightStart), 0),
+          1
+        );
+        const et = easeOutQuad(flightT);
+
+        // Quadratic bezier: B(t) = (1-t)^2*P0 + 2(1-t)t*CP + t^2*P1
+        const bx = Math.pow(1 - et, 2) * from.cx + 2 * (1 - et) * et * cpX + Math.pow(et, 2) * to.cx;
+        const by = Math.pow(1 - et, 2) * from.cy + 2 * (1 - et) * et * cpY + Math.pow(et, 2) * to.cy;
+
+        // Rotate plane in direction of travel (derivative of bezier).
+        const dtx = 2 * (1 - et) * (cpX - from.cx) + 2 * et * (to.cx - cpX);
+        const dty = 2 * (1 - et) * (cpY - from.cy) + 2 * et * (to.cy - cpY);
+        const angle = Math.atan2(dty, dtx) * (180 / Math.PI) + 90;
+
+        planeGroup.setAttribute(
+          'transform',
+          `translate(${bx},${by}) rotate(${angle})`
+        );
+
+        // Character fade-in in last 150ms.
+        if (elapsed >= flightEnd) {
+          const fadeT = Math.min((elapsed - flightEnd) / 150, 1);
+          this._characterImg.style.opacity = String(fadeT);
+        }
+
+        if (totalT < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          // Cleanup.
+          this._charLayer.removeChild(planeGroup);
+          this._characterImg.style.opacity = '1';
+          this._placeCharacterAt(toId);
+          resolve();
+        }
+      };
+
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // showBanner
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Shows a celebration banner overlay (slides in from top, holds, slides out).
+   * @param {string} text
+   * @returns {Promise<void>}
+   */
+  showBanner(text) {
+    return new Promise((resolve) => {
+      const banner = document.createElement('div');
+      banner.className = 'banner';
+      banner.textContent = text;
+      document.body.appendChild(banner);
+
+      // Trigger slide-in on next frame.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          banner.classList.add('show');
+        });
+      });
+
+      // After hold time, slide out.
+      setTimeout(() => {
+        banner.classList.remove('show');
+        setTimeout(() => {
+          if (banner.parentNode) banner.parentNode.removeChild(banner);
+          resolve();
+        }, BANNER_SLIDE_MS);
+      }, BANNER_HOLD_MS + BANNER_SLIDE_MS);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // showStarEarned
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Shows a large star-earned overlay.
+   * @param {string} countryName
+   * @returns {Promise<void>}
+   */
+  showStarEarned(countryName) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div');
+      overlay.className = 'star-overlay';
+      overlay.innerHTML = `<div class="star-overlay-inner">
+        <div class="star-emoji">&#127775;</div>
+        <div class="star-text">You earned a star for<br><strong>${countryName}</strong>!</div>
+      </div>`;
+      document.body.appendChild(overlay);
+
+      // Trigger scale-in.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          overlay.classList.add('show');
+        });
+      });
+
+      setTimeout(() => {
+        overlay.classList.remove('show');
+        setTimeout(() => {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          resolve();
+        }, 400);
+      }, STAR_HOLD_MS);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // zoomToCountry / zoomOutToGlobe
+  // ---------------------------------------------------------------------------
+
+  /**
+   * World mode: animates SVG viewBox to fit the country's bounding box.
+   * No-op for US mode.
+   * @param {string} countryId
+   * @returns {Promise<void>}
+   */
+  zoomToCountry(countryId) {
+    if (this._mode === 'us') return Promise.resolve();
+
+    const pathId = this._getPathId(countryId);
+    const pathEl = this._svg.querySelector(`#${CSS.escape(pathId)}`);
+    if (!pathEl) {
+      console.warn(`Renderer.zoomToCountry: no path for "${pathId}"`);
+      return Promise.resolve();
+    }
+
+    let bbox;
+    try {
+      bbox = pathEl.getBBox();
+    } catch (e) {
+      console.warn(`Renderer.zoomToCountry: getBBox failed for "${pathId}":`, e);
+      return Promise.resolve();
+    }
+
+    // Padding + minimum size for microstates.
+    const padding = Math.max(bbox.width, bbox.height) * 0.1 + 5;
+    let targetW = bbox.width + padding * 2;
+    let targetH = bbox.height + padding * 2;
+
+    // Enforce minimum size (30x30) so dots are visible for microstates.
+    const minSize = 30;
+    if (targetW < minSize) targetW = minSize;
+    if (targetH < minSize) targetH = minSize;
+
+    const targetVB = {
+      minX: bbox.x + bbox.width / 2 - targetW / 2,
+      minY: bbox.y + bbox.height / 2 - targetH / 2,
+      width: targetW,
+      height: targetH,
+    };
+
+    return this._animateViewBox(targetVB, ZOOM_DURATION_MS);
+  }
+
+  /**
+   * World mode: animates viewBox back to original full-world bounds.
+   * No-op for US mode.
+   * @returns {Promise<void>}
+   */
+  zoomOutToGlobe() {
+    if (this._mode === 'us') return Promise.resolve();
+    return this._animateViewBox(this._originalViewBox, ZOOM_DURATION_MS);
+  }
+
+  /**
+   * Interpolates the SVG viewBox from current to target over durationMs.
+   * @param {{minX, minY, width, height}} target
+   * @param {number} durationMs
+   * @returns {Promise<void>}
+   */
+  _animateViewBox(target, durationMs) {
+    // Cancel any ongoing zoom animation.
+    if (this._zoomAnimId) {
+      cancelAnimationFrame(this._zoomAnimId);
+      this._zoomAnimId = null;
+    }
+
+    return new Promise((resolve) => {
+      const from = { ...this._currentViewBox };
+      const startTime = performance.now();
+
+      const tick = (now) => {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / durationMs, 1);
+        const eased = easeOutCubic(t);
+
+        const vb = {
+          minX: lerp(from.minX, target.minX, eased),
+          minY: lerp(from.minY, target.minY, eased),
+          width: lerp(from.width, target.width, eased),
+          height: lerp(from.height, target.height, eased),
+        };
+
+        this._svg.setAttribute('viewBox', formatViewBox(vb));
+        this._currentViewBox = vb;
+
+        if (t < 1) {
+          this._zoomAnimId = requestAnimationFrame(tick);
+        } else {
+          this._zoomAnimId = null;
+          resolve();
+        }
+      };
+
+      this._zoomAnimId = requestAnimationFrame(tick);
+    });
+  }
+}

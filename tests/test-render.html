@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Renderer Manual Test - US Map</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #16213e;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #374151;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      color: #a8d8ea;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 200ms;
+    }
+
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #4b5563; }
+    button.secondary:hover { background: #374151; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button:disabled { background: #374151; cursor: not-allowed; opacity: 0.6; }
+
+    #status {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      padding: 4px 12px;
+      background: #111827;
+      border-radius: 4px;
+      min-width: 200px;
+      white-space: nowrap;
+    }
+
+    #map-wrap {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    #map-container {
+      background: #e8f4f8;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    #map-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #log {
+      max-width: 960px;
+      margin: 16px auto;
+      padding: 0 16px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #6b7280;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    #log div { margin: 2px 0; }
+    #log .info { color: #60a5fa; }
+    #log .warn { color: #fbbf24; }
+    #log .ok   { color: #34d399; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Renderer Test: US Map</h1>
+  <div class="controls">
+    <button id="btn-step">Step Forward</button>
+    <button id="btn-highlight" class="secondary">Highlight Maine</button>
+    <button id="btn-unhighlight" class="secondary">Unhighlight Maine</button>
+    <button id="btn-banner" class="secondary">Test Banner</button>
+    <button id="btn-star" class="secondary">Test Star</button>
+    <button id="btn-zoom" class="secondary">Zoom AZ (no-op)</button>
+    <button id="btn-reset" class="danger">Reset</button>
+  </div>
+  <div id="status">Loading...</div>
+</header>
+
+<div id="map-wrap">
+  <div id="map-container"></div>
+</div>
+
+<div id="log"></div>
+
+<script type="module">
+  import { WalkEngine } from '../js/walk-engine.js';
+  import { Renderer } from '../js/render.js';
+
+  const logEl = document.getElementById('log');
+  const statusEl = document.getElementById('status');
+
+  function log(msg, type = 'info') {
+    const d = document.createElement('div');
+    d.className = type;
+    d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    logEl.prepend(d);
+  }
+
+  // Disable all buttons until ready.
+  const buttons = document.querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+
+  // ---------------------------------------------------------------------------
+  // Fetch + inline SVG helper
+  // ---------------------------------------------------------------------------
+  async function loadSvg(url, container) {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`Failed to fetch ${url}: ${resp.status}`);
+    const text = await resp.text();
+    container.innerHTML = text;
+    return container.querySelector('svg');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Load data + SVG, instantiate Renderer
+  // ---------------------------------------------------------------------------
+  let renderer, engine, dataset;
+  let busy = false;
+
+  async function init() {
+    statusEl.textContent = 'Loading...';
+    log('Fetching us.json + us.svg...', 'info');
+
+    const [data] = await Promise.all([
+      fetch('../data/us.json').then(r => r.json()),
+    ]);
+    dataset = data;
+
+    const container = document.getElementById('map-container');
+    const svgEl = await loadSvg('../assets/maps/us.svg', container);
+
+    // Create the character <image> element and append into the SVG temporarily.
+    const ns = 'http://www.w3.org/2000/svg';
+    const charImg = document.createElementNS(ns, 'image');
+    charImg.setAttribute('width', '32');
+    charImg.setAttribute('height', '32');
+    charImg.setAttribute('href', '../assets/characters/boy.svg');
+    svgEl.appendChild(charImg);
+
+    engine = new WalkEngine(dataset);
+
+    renderer = new Renderer({
+      svgElement: svgEl,
+      characterImg: charImg,
+      dataset,
+      walkEngine: engine,
+    });
+
+    renderer.setCharacterAvatar('boy');
+    renderer.paintNodeStates();
+
+    const nodeCount = Object.keys(dataset.nodes).length;
+    log(`Renderer ready. ${nodeCount} nodes. Current: ${engine.getCurrentNode()}`, 'ok');
+    statusEl.textContent = `Current: ${engine.getCurrentNode()} | Step 0 of ${dataset.path.length}`;
+
+    buttons.forEach(b => b.disabled = false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step forward
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-step').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    buttons.forEach(b => b.disabled = true);
+
+    const prevNode = engine.getCurrentNode();
+    const result = engine.completeCurrentNode();
+    const { nextNode, regionChanged, newRegion, isPlaneHop, starEarned, allDone } = result;
+
+    const stepNum = engine.getCompletedNodes().length;
+    log(
+      `Step ${stepNum}: ${prevNode} -> ${nextNode ?? 'DONE'} | ` +
+      `planeHop=${isPlaneHop} | regionChanged=${regionChanged}`,
+      'info'
+    );
+
+    // Animate character movement.
+    if (nextNode) {
+      if (isPlaneHop) {
+        log('Flying (plane hop)...', 'info');
+        await renderer.flyCharacterTo(prevNode, nextNode);
+      } else {
+        await renderer.walkCharacterTo(prevNode, nextNode);
+      }
+    }
+
+    // Update dots.
+    renderer.paintNodeStates();
+
+    // Region banner.
+    if (regionChanged && newRegion) {
+      log(`Region changed to: ${newRegion}`, 'ok');
+      await renderer.showBanner(`You've entered ${newRegion}!`);
+    }
+
+    // Star celebration.
+    if (starEarned) {
+      log(`Star earned: ${starEarned}`, 'ok');
+      await renderer.showStarEarned('USA');
+    }
+
+    if (allDone) {
+      statusEl.textContent = 'All done! Game complete.';
+      log('All nodes completed!', 'ok');
+    } else {
+      statusEl.textContent = `Current: ${engine.getCurrentNode()} | Step ${stepNum} of ${dataset.path.length}`;
+    }
+
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+    if (allDone) document.getElementById('btn-step').disabled = true;
+  });
+
+  // ---------------------------------------------------------------------------
+  // Highlight / Unhighlight Maine (id='ME')
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-highlight').addEventListener('click', () => {
+    renderer.highlightNode('ME');
+    log('Highlighted Maine (ME)', 'info');
+  });
+
+  document.getElementById('btn-unhighlight').addEventListener('click', () => {
+    renderer.unhighlightNode('ME');
+    log('Unhighlighted Maine (ME)', 'info');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Test banner directly
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-banner').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    buttons.forEach(b => b.disabled = true);
+    log('Showing test banner...', 'info');
+    await renderer.showBanner('Test Banner! Region change.');
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Test star overlay directly
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-star').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    buttons.forEach(b => b.disabled = true);
+    log('Showing star earned overlay...', 'info');
+    await renderer.showStarEarned('USA');
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Zoom to AZ (should be no-op in US mode)
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-zoom').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    buttons.forEach(b => b.disabled = true);
+    log('Zoom to AZ (no-op for US mode)...', 'info');
+    await renderer.zoomToCountry('AZ');
+    log('Zoom complete (no-op).', 'ok');
+    busy = false;
+    buttons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Reset
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    // Reload the page to reset all state.
+    location.reload();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------------
+  init().catch(err => {
+    log(`ERROR: ${err.message}`, 'warn');
+    statusEl.textContent = 'Error - check console';
+    console.error(err);
+  });
+</script>
+</body>
+</html>

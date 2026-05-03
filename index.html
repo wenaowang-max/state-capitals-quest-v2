@@ -8,7 +8,29 @@
 </head>
 <body>
     <main>
-        <!-- Game content will be loaded here -->
+        <!-- Mode picker screen (Phase 5 activates via .active) -->
+        <div id="mode-picker">
+            <!-- Populated by main.js -->
+        </div>
+
+        <!-- Avatar picker screen (Phase 5 activates via .active) -->
+        <div id="avatar-picker">
+            <!-- Populated by main.js -->
+        </div>
+
+        <!-- Play surface: map + quiz panel side by side -->
+        <div id="play-surface">
+            <!-- SVG map is fetched and inlined here by main.js/Renderer -->
+            <div id="map-container">
+                <!-- The SVG element is inserted here dynamically.
+                     An <image> element for the character is injected into the SVG by the Renderer. -->
+            </div>
+
+            <!-- Quiz panel (Phase 5) -->
+            <div id="quiz-panel">
+                <!-- Populated by main.js -->
+            </div>
+        </div>
     </main>
     <script type="module" src="js/main.js"></script>
 </body>

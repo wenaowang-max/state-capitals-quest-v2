@@ -16,3 +16,165 @@ main {
     margin: 0 auto;
     padding: 20px;
 }
+
+/* ---------------------------------------------------------------------------
+   Map container
+   --------------------------------------------------------------------------- */
+
+#map-container {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+#map-container svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* ---------------------------------------------------------------------------
+   Dot layer
+   --------------------------------------------------------------------------- */
+
+.dot-layer .dot {
+    transition: fill 200ms ease;
+    cursor: default;
+}
+
+.dot-layer .chain-decoration {
+    fill: #6b7280;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Character
+   --------------------------------------------------------------------------- */
+
+.character-layer image {
+    transition: opacity 200ms ease;
+    pointer-events: none;
+}
+
+.character-walking {
+    /* Walk animation is handled via JS translate; CSS class is a hook for future polish. */
+}
+
+/* ---------------------------------------------------------------------------
+   Plane sprite
+   --------------------------------------------------------------------------- */
+
+.plane-sprite {
+    pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Path highlight (medium difficulty quiz)
+   --------------------------------------------------------------------------- */
+
+@keyframes highlight-pulse {
+    0%, 100% { stroke-width: 2; stroke-opacity: 0.5; }
+    50%       { stroke-width: 5; stroke-opacity: 1; }
+}
+
+.path-highlight {
+    stroke: #fbbf24 !important;
+    stroke-width: 2;
+    fill: rgba(251, 191, 36, 0.2) !important;
+    animation: highlight-pulse 1s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Region banner
+   --------------------------------------------------------------------------- */
+
+.banner {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translate(-50%, -150%);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1f2937;
+    padding: 16px 32px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+    z-index: 1000;
+    transition: transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+}
+
+.banner.show {
+    transform: translate(-50%, 0);
+}
+
+/* ---------------------------------------------------------------------------
+   Star earned overlay
+   --------------------------------------------------------------------------- */
+
+.star-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1100;
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+}
+
+.star-overlay.show {
+    opacity: 1;
+}
+
+.star-overlay-inner {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1f2937;
+    padding: 40px 60px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+    transform: scale(0.7);
+    transition: transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.star-overlay.show .star-overlay-inner {
+    transform: scale(1);
+}
+
+.star-emoji {
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 16px;
+}
+
+.star-text {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------------------
+   Game UI skeleton (used by main.js in Phase 5)
+   --------------------------------------------------------------------------- */
+
+#mode-picker,
+#avatar-picker,
+#play-surface,
+#quiz-panel {
+    display: none;
+}
+
+#mode-picker.active,
+#avatar-picker.active,
+#play-surface.active,
+#quiz-panel.active {
+    display: block;
+}

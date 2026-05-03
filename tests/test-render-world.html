@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Renderer Manual Test - World Map</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #16213e;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #374151;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      color: #a8d8ea;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 200ms;
+    }
+
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #4b5563; }
+    button.secondary:hover { background: #374151; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button:disabled { background: #374151; cursor: not-allowed; opacity: 0.6; }
+
+    #status {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      padding: 4px 12px;
+      background: #111827;
+      border-radius: 4px;
+      min-width: 220px;
+    }
+
+    #avatar-select {
+      background: #374151;
+      color: #eee;
+      border: 1px solid #6b7280;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    #map-wrap {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    #map-container {
+      background: #c8e6f0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    #map-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #log {
+      max-width: 960px;
+      margin: 16px auto;
+      padding: 0 16px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #6b7280;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    #log div { margin: 2px 0; }
+    #log .info { color: #60a5fa; }
+    #log .warn { color: #fbbf24; }
+    #log .ok   { color: #34d399; }
+
+    .zoom-info {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      padding: 4px 8px;
+      background: #111827;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Renderer Test: World Map</h1>
+  <div class="controls">
+    <button id="btn-step">Step Forward</button>
+    <button id="btn-step5" class="secondary">Skip 5</button>
+    <select id="avatar-select">
+      <option value="boy">Boy</option>
+      <option value="girl">Girl</option>
+      <option value="dog">Dog</option>
+      <option value="robot">Robot</option>
+    </select>
+    <button id="btn-highlight" class="secondary">Highlight Iceland</button>
+    <button id="btn-unhighlight" class="secondary">Unhighlight Iceland</button>
+    <button id="btn-zoom-isl" class="secondary">Zoom ISL</button>
+    <button id="btn-zoom-usa" class="secondary">Zoom USA</button>
+    <button id="btn-zoom-out" class="secondary">Zoom Out</button>
+    <button id="btn-banner" class="secondary">Test Banner</button>
+    <button id="btn-star" class="secondary">Test Star</button>
+    <button id="btn-reset" class="danger">Reset</button>
+  </div>
+  <div id="status">Loading...</div>
+</header>
+
+<div id="map-wrap">
+  <div id="map-container"></div>
+</div>
+
+<div id="log"></div>
+
+<script type="module">
+  import { WalkEngine } from '../js/walk-engine.js';
+  import { Renderer } from '../js/render.js';
+
+  const logEl = document.getElementById('log');
+  const statusEl = document.getElementById('status');
+
+  function log(msg, type = 'info') {
+    const d = document.createElement('div');
+    d.className = type;
+    d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    logEl.prepend(d);
+  }
+
+  const allButtons = document.querySelectorAll('button');
+  allButtons.forEach(b => b.disabled = true);
+
+  // ---------------------------------------------------------------------------
+  // Fetch + inline SVG
+  // ---------------------------------------------------------------------------
+  async function loadSvg(url, container) {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`Failed to fetch ${url}: ${resp.status}`);
+    const text = await resp.text();
+    container.innerHTML = text;
+    return container.querySelector('svg');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------------
+  let renderer, engine, dataset;
+  let busy = false;
+  let stepCount = 0;
+
+  async function init() {
+    statusEl.textContent = 'Loading...';
+    log('Fetching world.json + world.svg...', 'info');
+
+    const [data] = await Promise.all([
+      fetch('../data/world.json').then(r => r.json()),
+    ]);
+    dataset = data;
+
+    const container = document.getElementById('map-container');
+    const svgEl = await loadSvg('../assets/maps/world.svg', container);
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const charImg = document.createElementNS(ns, 'image');
+    charImg.setAttribute('width', '32');
+    charImg.setAttribute('height', '32');
+    charImg.setAttribute('href', '../assets/characters/boy.svg');
+    svgEl.appendChild(charImg);
+
+    engine = new WalkEngine(dataset);
+
+    renderer = new Renderer({
+      svgElement: svgEl,
+      characterImg: charImg,
+      dataset,
+      walkEngine: engine,
+    });
+
+    renderer.setCharacterAvatar('boy');
+    renderer.paintNodeStates();
+
+    const nodeCount = Object.keys(dataset.nodes).length;
+    log(`Renderer ready. ${nodeCount} countries. Current: ${engine.getCurrentNode()}`, 'ok');
+    updateStatus();
+
+    allButtons.forEach(b => b.disabled = false);
+  }
+
+  function updateStatus() {
+    const cur = engine.getCurrentNode();
+    const node = dataset.nodes[cur];
+    const total = dataset.path.length;
+    statusEl.textContent =
+      `Current: ${cur} (${node ? node.name : '?'}) | Step ${stepCount} of ${total}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Avatar switcher
+  // ---------------------------------------------------------------------------
+  document.getElementById('avatar-select').addEventListener('change', (e) => {
+    renderer.setCharacterAvatar(e.target.value);
+    renderer.paintNodeStates();
+    log(`Avatar changed to: ${e.target.value}`, 'info');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Step helper
+  // ---------------------------------------------------------------------------
+  async function doStep() {
+    if (engine.getCompletedNodes().length >= dataset.path.length) {
+      log('Already done.', 'warn');
+      return;
+    }
+
+    const prevNode = engine.getCurrentNode();
+    const result = engine.completeCurrentNode();
+    const { nextNode, regionChanged, newRegion, isPlaneHop, starEarned, allDone } = result;
+    stepCount++;
+
+    const prevName = dataset.nodes[prevNode]?.name || prevNode;
+    const nextName = nextNode ? (dataset.nodes[nextNode]?.name || nextNode) : 'DONE';
+
+    log(
+      `Step ${stepCount}: ${prevName} -> ${nextName} | ` +
+      `planeHop=${isPlaneHop} | regionChanged=${regionChanged}`,
+      'info'
+    );
+
+    // Animate.
+    if (nextNode) {
+      if (isPlaneHop) {
+        log('Flying (plane hop)...', 'info');
+        await renderer.flyCharacterTo(prevNode, nextNode);
+      } else {
+        await renderer.walkCharacterTo(prevNode, nextNode);
+      }
+    }
+
+    renderer.paintNodeStates();
+
+    // Continent banner.
+    if (regionChanged && newRegion) {
+      log(`Continent changed to: ${newRegion}`, 'ok');
+      await renderer.showBanner(`Entering ${newRegion}!`);
+    }
+
+    // Star (every country in world mode).
+    if (starEarned) {
+      const starName = dataset.nodes[starEarned]?.name || starEarned;
+      log(`Star earned: ${starName}`, 'ok');
+      await renderer.showStarEarned(starName);
+    }
+
+    if (allDone) {
+      log('All countries completed!', 'ok');
+      document.getElementById('btn-step').disabled = true;
+      document.getElementById('btn-step5').disabled = true;
+    }
+
+    updateStatus();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step button
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-step').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    await doStep();
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Skip 5
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-step5').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    for (let i = 0; i < 5; i++) {
+      if (engine.getCompletedNodes().length >= dataset.path.length) break;
+      await doStep();
+    }
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Highlight / Unhighlight Iceland
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-highlight').addEventListener('click', () => {
+    renderer.highlightNode('ISL');
+    log('Highlighted Iceland (ISL)', 'info');
+  });
+
+  document.getElementById('btn-unhighlight').addEventListener('click', () => {
+    renderer.unhighlightNode('ISL');
+    log('Unhighlighted Iceland (ISL)', 'info');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Zoom controls
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-zoom-isl').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    log('Zooming to Iceland (ISL)...', 'info');
+    await renderer.zoomToCountry('ISL');
+    log('Zoom complete.', 'ok');
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  document.getElementById('btn-zoom-usa').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    log('Zooming to USA...', 'info');
+    await renderer.zoomToCountry('USA');
+    log('Zoom complete.', 'ok');
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  document.getElementById('btn-zoom-out').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    log('Zooming out to globe...', 'info');
+    await renderer.zoomOutToGlobe();
+    log('Zoom out complete.', 'ok');
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Test banner
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-banner').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    await renderer.showBanner('Entering Europe!');
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Test star overlay
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-star').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    allButtons.forEach(b => b.disabled = true);
+    await renderer.showStarEarned('Iceland');
+    busy = false;
+    allButtons.forEach(b => b.disabled = false);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Reset
+  // ---------------------------------------------------------------------------
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    location.reload();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Kick off
+  // ---------------------------------------------------------------------------
+  init().catch(err => {
+    log(`ERROR: ${err.message}`, 'warn');
+    statusEl.textContent = 'Error - check console';
+    console.error(err);
+  });
+</script>
+</body>
+</html>
