@@ -803,6 +803,39 @@ export class Renderer {
   }
 
   // ---------------------------------------------------------------------------
+  // showHint / hideHint (persistent hint banner for Free Explorer mode)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Shows the free-mode hint banner with the given text.
+   * Stays visible until hideHint() is called (does not auto-dismiss).
+   * @param {string} text
+   */
+  showHint(text) {
+    const el = document.getElementById('free-mode-hint');
+    if (!el) return;
+    el.textContent = text;
+    // Force a reflow so the transition fires even if element was already shown.
+    el.classList.remove('show');
+    // eslint-disable-next-line no-unused-expressions
+    el.offsetHeight; // trigger reflow
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.classList.add('show');
+      });
+    });
+  }
+
+  /**
+   * Hides the free-mode hint banner.
+   */
+  hideHint() {
+    const el = document.getElementById('free-mode-hint');
+    if (!el) return;
+    el.classList.remove('show');
+  }
+
+  // ---------------------------------------------------------------------------
   // zoomToCountry / zoomOutToGlobe
   // ---------------------------------------------------------------------------
 

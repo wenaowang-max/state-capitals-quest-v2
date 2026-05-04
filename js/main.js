@@ -140,6 +140,21 @@ function setupSwitchModeButton() {
 }
 
 // ---------------------------------------------------------------------------
+// Reset Progress button
+// ---------------------------------------------------------------------------
+
+function setupResetProgressButton() {
+  const btn = document.getElementById('reset-progress-btn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const confirmed = window.confirm('Reset progress for this mode?');
+    if (!confirmed) return;
+    if (currentMode) clearSave(currentMode);
+    location.reload();
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Level 2 stub
 // ---------------------------------------------------------------------------
 
@@ -248,6 +263,9 @@ async function handleDotClick(nodeId) {
   // Ignore clicks while quiz is open.
   if (document.getElementById('quiz-panel').classList.contains('active')) return;
 
+  // Hide the free-mode hint as soon as the player picks a dot.
+  if (renderer) renderer.hideHint();
+
   const fromNode = engine.getCurrentNode();
   if (nodeId === fromNode) {
     // Already there; just open the quiz.
@@ -261,23 +279,26 @@ async function handleDotClick(nodeId) {
   const state = engine.getNodeState(nodeId);
   if (state === 'locked') return; // should not happen (lock check in renderer)
 
-  // Update engine's current index to point at nodeId for accurate placeCharacterAt.
-  // We do a manual position update without calling markRight/Wrong.
-  // The engine's _currentIndex won't be updated here; we just navigate visually
-  // and present the quiz. The answer handler will update engine state.
-
   // Animate character to clicked node.
-  const prevRegion = engine.getRegionForNode(fromNode);
-  const nextRegion = engine.getRegionForNode(nodeId);
-
-  // Determine if we should fly (island/transition logic).
-  // Approximate: use the same plane-hop detection as the engine internals.
+  // In Free + World mode: zoom out first so traversal is visible, then fly/walk, then zoom in.
   const shouldFly = _detectPlaneHopForNav(fromNode, nodeId);
 
-  if (shouldFly) {
-    await renderer.flyCharacterTo(fromNode, nodeId);
+  if (currentAdventure === 'free' && currentMode === 'world') {
+    await renderer.zoomOutToGlobe();
+    if (shouldFly) {
+      await renderer.flyCharacterTo(fromNode, nodeId);
+    } else {
+      await renderer.walkCharacterTo(fromNode, nodeId);
+    }
+    if (engine.getNodeData(nodeId)) {
+      await renderer.zoomToCountry(nodeId);
+    }
   } else {
-    await renderer.walkCharacterTo(fromNode, nodeId);
+    if (shouldFly) {
+      await renderer.flyCharacterTo(fromNode, nodeId);
+    } else {
+      await renderer.walkCharacterTo(fromNode, nodeId);
+    }
   }
 
   presentQuiz(nodeId);
@@ -509,6 +530,17 @@ async function handleAnswer(answer, sourceEl) {
         await renderer.zoomOutToGlobe();
         await renderer.zoomToCountry(frontier);
       }
+    } else if (currentAdventure === 'free' && currentMode === 'world' && !result.allDone) {
+      // Free + World: auto-zoom out so the player can see all countries.
+      await renderer.zoomOutToGlobe();
+    }
+
+    // Free Explorer: show hint so player knows to click another dot.
+    if (currentAdventure === 'free' && !result.allDone) {
+      const hintText = currentMode === 'us'
+        ? 'Pick another state to play it!'
+        : 'Pick another country to play it!';
+      renderer.showHint(hintText);
     }
 
     // Big star celebration: only for major milestones.
@@ -613,6 +645,17 @@ async function handleAnswer(answer, sourceEl) {
       }
     }
     // Free mode: no auto-quiz; player clicks the next dot.
+
+    // Free Explorer: zoom out (world) and show hint.
+    if (currentAdventure === 'free' && !result.allDone) {
+      if (currentMode === 'world') {
+        await renderer.zoomOutToGlobe();
+      }
+      const hintText = currentMode === 'us'
+        ? 'Pick another state to play it!'
+        : 'Pick another country to play it!';
+      renderer.showHint(hintText);
+    }
   }
 }
 
@@ -647,6 +690,7 @@ async function init() {
   setupAvatarPicker();
   setupDifficultyBar();
   setupSwitchModeButton();
+  setupResetProgressButton();
   setupLevel2Stub();
 
   // Check prefs to see if user had a previous session.
