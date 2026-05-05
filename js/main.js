@@ -283,6 +283,9 @@ async function handleDotClick(nodeId) {
     await renderer.walkCharacterTo(fromNode, nodeId);
   }
 
+  // Keep engine in sync with where the character now stands.
+  engine.setDisplayedNode(nodeId);
+
   presentQuiz(nodeId);
 }
 
@@ -480,6 +483,8 @@ async function handleAnswer(answer, sourceEl) {
         await renderer.walkCharacterTo(prevId, animTo);
       }
       console.log('[hA] fly done');
+      // Keep engine in sync with where the character now stands.
+      engine.setDisplayedNode(animTo);
       renderer.paintNodeStates();
     }
 
@@ -563,6 +568,8 @@ async function handleAnswer(answer, sourceEl) {
       } else {
         await renderer.walkCharacterTo(prevId, result.nextNode);
       }
+      // Keep engine in sync with where the character now stands.
+      engine.setDisplayedNode(result.nextNode);
       renderer.paintNodeStates();
     }
 

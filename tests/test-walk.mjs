@@ -561,3 +561,70 @@ test('continent: returns false for unknown node id', () => {
   assert.equal(cc.continent, null);
   assert.equal(cc.isContinentComplete, false);
 });
+
+// ---------------------------------------------------------------------------
+// setDisplayedNode / getDisplayedNode tests
+// ---------------------------------------------------------------------------
+
+test('displayedNode: starts at startNode', () => {
+  const eng = freshUs();
+  assert.equal(eng.getDisplayedNode(), usData.startNode);
+  assert.equal(eng.getCurrentNode(), usData.startNode);
+});
+
+test('displayedNode: sequential advance updates displayedNode to next frontier', () => {
+  const eng = freshUs('sequential');
+  eng.markRightAndAdvance(); // ME -> NH
+  // Both getCurrentNode and getDisplayedNode should return NH.
+  assert.equal(eng.getDisplayedNode(), 'NH');
+  assert.equal(eng.getCurrentNode(), 'NH');
+});
+
+test('displayedNode: setDisplayedNode in free mode lets character stay at clicked node', () => {
+  const eng = freshUs('free');
+  // Player clicks TX; engine tracks it.
+  eng.setDisplayedNode('TX');
+  assert.equal(eng.getDisplayedNode(), 'TX');
+  assert.equal(eng.getCurrentNode(), 'TX');
+  // Answering ISL in free mode does NOT auto-update displayedNode.
+  eng.markRightAndAdvance('ME');
+  // Character still at TX (caller must call setDisplayedNode again to move it).
+  assert.equal(eng.getDisplayedNode(), 'TX');
+});
+
+test('displayedNode: setDisplayedNode ignores unknown nodeId', () => {
+  const eng = freshUs('free');
+  eng.setDisplayedNode('UNKNOWN_NODE');
+  // Should still be at startNode.
+  assert.equal(eng.getDisplayedNode(), usData.startNode);
+});
+
+test('displayedNode: save/load round-trips displayedNode', () => {
+  const eng1 = freshUs('free');
+  eng1.setDisplayedNode('CA');
+  eng1.markRightAndAdvance('TX');
+
+  const save = eng1.toSaveObj();
+  assert.equal(save.displayedNode, 'CA');
+
+  const eng2 = freshUs('free');
+  eng2.loadFromSave(save);
+  assert.equal(eng2.getDisplayedNode(), 'CA');
+  assert.equal(eng2.getCurrentNode(), 'CA');
+});
+
+test('displayedNode: loadFromSave without displayedNode falls back to currentNode', () => {
+  const eng = freshUs('sequential');
+  const legacySave = {
+    mode: 'us',
+    currentNode: 'MA',
+    passedNodes: ['ME', 'NH', 'VT'],
+    failedNodes: [],
+    starsEarned: [],
+    // No displayedNode field (old save format).
+  };
+  eng.loadFromSave(legacySave);
+  // Should fall back to currentNode.
+  assert.equal(eng.getDisplayedNode(), 'MA');
+  assert.equal(eng.getCurrentNode(), 'MA');
+});

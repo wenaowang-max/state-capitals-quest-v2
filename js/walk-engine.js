@@ -51,7 +51,8 @@ export class WalkEngine {
     }
 
     // Mutable state.
-    this._currentIndex = 0; // index into _path (sequential frontier / last visited)
+    this._currentIndex = 0; // index into _path (sequential frontier)
+    this._displayedNode = this._path[0]; // where the character is visually (any mode)
     this._passedSet = new Set();   // nodes answered correctly
     this._failedSet = new Set();   // nodes answered incorrectly (at least once)
     this._starsEarned = [];
@@ -70,8 +71,42 @@ export class WalkEngine {
   // Public API
   // ---------------------------------------------------------------------------
 
-  /** Returns the current node id (string). The frontier in sequential; last visited in free. */
+  /**
+   * Returns where the character is currently displayed.
+   * In sequential mode this is the visual character position (may differ from the
+   * frontier if the player has not yet walked to the new frontier node).
+   * In free mode this is the last node the player visited.
+   * Renderer and main.js should use this for "where is the character" questions.
+   */
   getCurrentNode() {
+    return this._displayedNode;
+  }
+
+  /**
+   * Sets the visually displayed node (call this after animating the character
+   * to a new position so the engine stays in sync with the renderer).
+   * @param {string} nodeId
+   */
+  setDisplayedNode(nodeId) {
+    if (this._nodes[nodeId]) {
+      this._displayedNode = nodeId;
+    }
+  }
+
+  /**
+   * Returns the displayed node (alias for getCurrentNode for clarity).
+   * @returns {string}
+   */
+  getDisplayedNode() {
+    return this._displayedNode;
+  }
+
+  /**
+   * Returns the sequential frontier node (the current _currentIndex slot).
+   * In free mode, returns _displayedNode (no frontier concept).
+   * @returns {string}
+   */
+  _getSequentialFrontier() {
     return this._path[this._currentIndex];
   }
 
@@ -100,7 +135,8 @@ export class WalkEngine {
     if (this._adventure === 'free') return 'available';
 
     // Sequential: current frontier is 'available'; everything after is 'locked'.
-    if (nodeId === this.getCurrentNode()) return 'available';
+    const frontier = this._getSequentialFrontier();
+    if (nodeId === frontier) return 'available';
     const idx = this._path.indexOf(nodeId);
     if (idx !== -1 && idx < this._currentIndex) return 'available'; // already visited but neither passed nor failed (shouldn't happen in normal flow)
     return 'locked';
@@ -213,12 +249,14 @@ export class WalkEngine {
         if (hasNext) {
           this._currentIndex = nextIndex;
           nextId = this._path[nextIndex];
+          // Update displayed node to follow the frontier automatically.
+          this._displayedNode = nextId;
         } else {
           allDone = this._checkAllDone();
         }
       } else {
         // Revisit of a past node. Frontier stays. nextNode = frontier.
-        nextId = this.getCurrentNode();
+        nextId = this._getSequentialFrontier();
       }
     } else {
       // Free mode: no sequential frontier. allDone when all nodes passed.
@@ -338,7 +376,7 @@ export class WalkEngine {
    * @returns {string}
    */
   getFrontierNode() {
-    if (this._adventure !== 'sequential') return this.getCurrentNode();
+    if (this._adventure !== 'sequential') return this._displayedNode;
     // Find the lowest-index node that is still not passed.
     for (const id of this._path) {
       if (!this._passedSet.has(id)) return id;
@@ -366,7 +404,8 @@ export class WalkEngine {
     return {
       mode: this._mode,
       adventure: this._adventure,
-      currentNode: this.getCurrentNode(),
+      currentNode: this._getSequentialFrontier(),
+      displayedNode: this._displayedNode,
       passedNodes: this.getPassedNodes(),
       failedNodes: this.getFailedNodes(),
       starsEarned: this.getStarsEarned(),
@@ -393,14 +432,14 @@ export class WalkEngine {
     if (!saveObj || typeof saveObj !== 'object') {
       throw new Error('WalkEngine.loadFromSave: saveObj must be an object.');
     }
-    const { currentNode, passedNodes, failedNodes, completedNodes, starsEarned, adventure } = saveObj;
+    const { currentNode, displayedNode, passedNodes, failedNodes, completedNodes, starsEarned, adventure } = saveObj;
 
     // Apply adventure type from save if provided.
     if (adventure === 'free' || adventure === 'sequential') {
       this._adventure = adventure;
     }
 
-    // Find currentNode in path.
+    // Find currentNode in path (this is the sequential frontier).
     const idx = this._path.indexOf(currentNode);
     if (idx === -1) {
       throw new Error(
@@ -408,6 +447,15 @@ export class WalkEngine {
       );
     }
     this._currentIndex = idx;
+
+    // Restore displayed node (visual character position).
+    // Fall back to currentNode if displayedNode is absent (old saves).
+    const displayId = displayedNode || currentNode;
+    if (this._nodes[displayId]) {
+      this._displayedNode = displayId;
+    } else {
+      this._displayedNode = currentNode;
+    }
 
     // Restore passed set (prefer passedNodes; fall back to completedNodes for compat).
     const toPass = Array.isArray(passedNodes) ? passedNodes

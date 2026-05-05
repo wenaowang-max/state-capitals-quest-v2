@@ -17,6 +17,69 @@
 const DOT_RADIUS_US = 8;
 const DOT_RADIUS_WORLD = 4;
 
+// ---------------------------------------------------------------------------
+// ISO 3166-1 alpha-3 to alpha-2 mapping (world mode flag emoji support)
+// ---------------------------------------------------------------------------
+
+const ISO3_TO_ISO2 = {
+  ISL: 'IS', GBR: 'GB', IRL: 'IE', NOR: 'NO', SWE: 'SE', FIN: 'FI',
+  EST: 'EE', LVA: 'LV', LTU: 'LT', BLR: 'BY', POL: 'PL', DEU: 'DE',
+  DNK: 'DK', NLD: 'NL', BEL: 'BE', LUX: 'LU', FRA: 'FR', CHE: 'CH',
+  AUT: 'AT', LIE: 'LI', CZE: 'CZ', SVK: 'SK', HUN: 'HU', SVN: 'SI',
+  HRV: 'HR', BIH: 'BA', SRB: 'RS', XKX: 'XK', MNE: 'ME', ALB: 'AL',
+  MKD: 'MK', GRC: 'GR', BGR: 'BG', ROU: 'RO', MDA: 'MD', UKR: 'UA',
+  RUS: 'RU', GEO: 'GE', ARM: 'AM', AZE: 'AZ', TUR: 'TR', CYP: 'CY',
+  MLT: 'MT', ITA: 'IT', SMR: 'SM', VAT: 'VA', MCO: 'MC', AND: 'AD',
+  ESP: 'ES', PRT: 'PT', MAR: 'MA', DZA: 'DZ', TUN: 'TN', LBY: 'LY',
+  EGY: 'EG', SDN: 'SD', SSD: 'SS', ERI: 'ER', ETH: 'ET', DJI: 'DJ',
+  SOM: 'SO', KEN: 'KE', UGA: 'UG', RWA: 'RW', BDI: 'BI', TZA: 'TZ',
+  MOZ: 'MZ', MWI: 'MW', ZMB: 'ZM', ZWE: 'ZW', BWA: 'BW', NAM: 'NA',
+  ZAF: 'ZA', LSO: 'LS', SWZ: 'SZ', AGO: 'AO', COD: 'CD', COG: 'CG',
+  GAB: 'GA', GNQ: 'GQ', CMR: 'CM', CAF: 'CF', TCD: 'TD', NER: 'NE',
+  NGA: 'NG', BEN: 'BJ', TGO: 'TG', GHA: 'GH', CIV: 'CI', LBR: 'LR',
+  SLE: 'SL', GIN: 'GN', GNB: 'GW', SEN: 'SN', GMB: 'GM', MLI: 'ML',
+  BFA: 'BF', MRT: 'MR', ESH: 'EH', CPV: 'CV', STP: 'ST', COM: 'KM',
+  MDG: 'MG', MUS: 'MU', SYC: 'SC', JOR: 'JO', ISR: 'IL', PSE: 'PS',
+  LBN: 'LB', SYR: 'SY', IRQ: 'IQ', KWT: 'KW', SAU: 'SA', YEM: 'YE',
+  OMN: 'OM', ARE: 'AE', QAT: 'QA', BHR: 'BH', IRN: 'IR', AFG: 'AF',
+  PAK: 'PK', IND: 'IN', NPL: 'NP', BTN: 'BT', BGD: 'BD', LKA: 'LK',
+  MDV: 'MV', KAZ: 'KZ', TKM: 'TM', UZB: 'UZ', KGZ: 'KG', TJK: 'TJ',
+  CHN: 'CN', MNG: 'MN', PRK: 'KP', KOR: 'KR', JPN: 'JP', TWN: 'TW',
+  PHL: 'PH', VNM: 'VN', LAO: 'LA', KHM: 'KH', THA: 'TH', MMR: 'MM',
+  MYS: 'MY', BRN: 'BN', SGP: 'SG', IDN: 'ID', TLS: 'TL', PNG: 'PG',
+  AUS: 'AU', NZL: 'NZ', SLB: 'SB', VUT: 'VU', FJI: 'FJ', WSM: 'WS',
+  TON: 'TO', KIR: 'KI', TUV: 'TV', NRU: 'NR', MHL: 'MH', FSM: 'FM',
+  PLW: 'PW', ARG: 'AR', CHL: 'CL', URY: 'UY', PRY: 'PY', BOL: 'BO',
+  BRA: 'BR', PER: 'PE', ECU: 'EC', COL: 'CO', VEN: 'VE', GUY: 'GY',
+  SUR: 'SR', PAN: 'PA', CRI: 'CR', NIC: 'NI', HND: 'HN', SLV: 'SV',
+  GTM: 'GT', BLZ: 'BZ', MEX: 'MX', USA: 'US', CAN: 'CA', CUB: 'CU',
+  JAM: 'JM', HTI: 'HT', DOM: 'DO', BHS: 'BS', TTO: 'TT', BRB: 'BB',
+  LCA: 'LC', VCT: 'VC', GRD: 'GD', ATG: 'AG', DMA: 'DM', KNA: 'KN',
+};
+
+/**
+ * Returns a flag emoji string for an ISO 3166-1 alpha-2 code.
+ * Returns '' for unknown or invalid codes.
+ * @param {string} iso2
+ * @returns {string}
+ */
+function flagEmoji(iso2) {
+  if (!iso2 || iso2.length !== 2) return '';
+  return iso2.toUpperCase().replace(/./g, c =>
+    String.fromCodePoint(0x1F1A5 + c.charCodeAt(0))
+  );
+}
+
+/**
+ * Returns flag emoji for an ISO3 country code, or '' if not mapped.
+ * @param {string} iso3
+ * @returns {string}
+ */
+function flagEmojiForIso3(iso3) {
+  const iso2 = ISO3_TO_ISO2[iso3];
+  return iso2 ? flagEmoji(iso2) : '';
+}
+
 // New dot color scheme.
 const COLOR_LOCKED      = '#9ca3af'; // gray: locked (sequential only)
 const COLOR_AVAILABLE   = '#93c5fd'; // pale blue: available/not yet attempted
@@ -171,6 +234,10 @@ export class Renderer {
 
     // Avatar name (default: boy).
     this._avatarName = 'boy';
+
+    // Bind resize handler so label positions stay accurate.
+    this._onResize = () => this.paintNodeStates();
+    window.addEventListener('resize', this._onResize);
 
     // Zoom animation tracking.
     this._currentViewBox = { ...this._originalViewBox };
@@ -374,16 +441,24 @@ export class Renderer {
         if (nodeData) {
           const bbox = this._getBbox(nodeId);
           const isInline = this._shouldRenderInline(bbox);
-          if (isInline) {
-            this._renderInlineLabel(nodeId, cx, cy, nodeData, r);
+
+          if (this._mode === 'world') {
+            // World mode: all labels are HTML overlays with flag + name + capital.
+            // Use screen bbox to determine inline vs leader column.
+            this._renderWorldHtmlLabel(nodeId, nodeData, bbox);
           } else {
-            leaderItems.push({ nodeId, cx, cy, nodeData });
+            // US mode: keep SVG inline / leader-column approach.
+            if (isInline) {
+              this._renderInlineLabel(nodeId, cx, cy, nodeData, r);
+            } else {
+              leaderItems.push({ nodeId, cx, cy, nodeData });
+            }
           }
         }
       }
     }
 
-    // Render leader-line column for small states.
+    // Render leader-line column for small US states.
     if (leaderItems.length > 0) {
       this._renderLeaderColumn(leaderItems);
     }
@@ -435,10 +510,8 @@ export class Renderer {
   }
 
   /**
-   * Render a column of leader labels for small states/countries as HTML divs
+   * Render a column of leader labels for small US states as HTML divs
    * positioned over the right portion of the map container.
-   * HTML labels don't need to be inside the SVG viewBox, so the map stays
-   * at its native size.
    * @param {Array<{nodeId, cx, cy, nodeData}>} items
    */
   _renderLeaderColumn(items) {
@@ -449,6 +522,65 @@ export class Renderer {
       div.textContent = `${item.nodeData.name}: ${item.nodeData.capital}`;
       this._labelOverlay.appendChild(div);
     }
+  }
+
+  /**
+   * Render a world-mode label for a passed country as an absolutely-positioned
+   * HTML div over the map container. The label shows flag + name + capital.
+   * Uses getBoundingClientRect to place the label at the country's screen centroid.
+   * Falls back to leader column style if the country is too small to label inline.
+   * @param {string} nodeId
+   * @param {object} nodeData
+   * @param {DOMRect|null} svgBbox - SVG-space bbox of the country path
+   */
+  _renderWorldHtmlLabel(nodeId, nodeData, svgBbox) {
+    if (!this._labelOverlay) return;
+
+    const pathId = this._getPathId(nodeId);
+    const pathEl = this._svg.querySelector(`#${CSS.escape(pathId)}`);
+    if (!pathEl) return;
+
+    const iso3 = (nodeData && nodeData.iso3) ? nodeData.iso3 : nodeId;
+    const flag = flagEmojiForIso3(iso3);
+    const labelText = flag
+      ? `${flag} ${nodeData.name}: ${nodeData.capital}`
+      : `${nodeData.name}: ${nodeData.capital}`;
+
+    let screenRect;
+    try {
+      screenRect = pathEl.getBoundingClientRect();
+    } catch (e) {
+      return;
+    }
+
+    const containerRect = this._labelOverlay.getBoundingClientRect
+      ? this._labelOverlay.getBoundingClientRect()
+      : null;
+    if (!containerRect) return;
+
+    const screenW = screenRect.width;
+    const screenH = screenRect.height;
+
+    // If the country is very small on screen, use a compact stacked-column label
+    // at the top-right of the overlay so it doesn't overlap the map noise.
+    if (screenW < 30 || screenH < 30) {
+      const div = document.createElement('div');
+      div.className = 'leader-label';
+      div.textContent = labelText;
+      this._labelOverlay.appendChild(div);
+      return;
+    }
+
+    // Compute centroid in overlay-relative coordinates.
+    const cx = screenRect.left + screenW / 2 - containerRect.left;
+    const cy = screenRect.top + screenH / 2 - containerRect.top;
+
+    const div = document.createElement('div');
+    div.className = 'map-label';
+    div.style.left = `${cx}px`;
+    div.style.top = `${cy + 16}px`;
+    div.innerHTML = `<span class="flag">${flag}</span><span class="name">${nodeData.name}</span>: <span class="capital">${nodeData.capital}</span>`;
+    this._labelOverlay.appendChild(div);
   }
 
   /**
